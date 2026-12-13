@@ -1,0 +1,31 @@
+# Python — daily projects
+
+Python implementations of the daily projects. Each day lives in its own folder and is
+self-contained: standard library only, no shared modules, no virtual environment needed.
+
+## Days
+
+| Day | Project                                              | Concepts                                                        | Tests |
+|-----|------------------------------------------------------|-----------------------------------------------------------------|-------|
+| 001 | [Unit converter](day-001-unit-converter)              | lookup tables, input validation, custom exceptions, argparse, `unittest` | 35 |
+
+## Requirements
+
+Python 3.9 or newer. Only the standard library is used.
+
+## Running a day
+
+```bash
+cd day-001-unit-converter
+python3 converter.py 10 km mi      # one-shot
+python3 converter.py               # interactive
+python3 -m unittest -v             # test suite
+```
+
+## Conventions
+
+- `snake_case` for functions and variables, `PascalCase` for classes.
+- Type hints on public functions; `from __future__ import annotations` so they stay cheap.
+- Failures raise `ValueError` subclasses with a message meant for a human.
+- Tests use `unittest` discovery from the day folder, so `python3 -m unittest` finds them
+  with no configuration.

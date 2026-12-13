@@ -1,0 +1,44 @@
+# C — daily projects
+
+C implementations of the daily projects, written as portable C11 with a `Makefile` per day.
+The code builds cleanly with `-std=c11 -Wall -Wextra -Wpedantic` under gcc, clang, or any
+conforming compiler.
+
+## Days
+
+| Day | Project                                 | Concepts                                                                 | Checks |
+|-----|-----------------------------------------|--------------------------------------------------------------------------|--------|
+| 001 | [Unit converter](day-001-unit-converter) | structs and static tables, header/source split, buffer-aware string handling, `strtod` parsing, `snprintf` formatting, a zero-dependency test harness | 229 |
+
+## Requirements
+
+A C11 compiler and `make`. On Debian/Ubuntu: `build-essential`; on macOS the command line
+tools are enough.
+
+## Running a day
+
+```bash
+cd day-001-unit-converter
+make                  # builds ./converter
+make test             # builds and runs ./test_converter
+make run              # sample conversion
+make clean            # removes the binaries
+```
+
+Without `make`:
+
+```bash
+cc -std=c11 -Wall -Wextra -Wpedantic -O2 -o converter main.c converter.c -lm
+./converter 10 km mi
+cc -std=c11 -Wall -Wextra -Wpedantic -O2 -o test_converter test_converter.c converter.c -lm
+./test_converter
+```
+
+## Conventions
+
+- `snake_case` functions, `PascalCase`-free plain structs, `UPPER_SNAKE` macros.
+- Public functions live in a header with a doc comment each; module-private helpers are
+  `static` in the `.c` file.
+- No function prints: results go into caller buffers, failures into an error message, so
+  the core is testable and the CLI owns I/O.
+- Every buffer write is length-checked; truncation is reported, not ignored.
