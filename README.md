@@ -24,11 +24,14 @@ data is modelled, how errors travel, and what a test costs to write.
 ```
 daily-projects/
 ├── python/
-│   └── day-001-unit-converter/
+│   ├── day-001-unit-converter/
+│   └── day-002-text-statistics-analyzer/
 ├── java/
-│   └── day-001-unit-converter/
+│   ├── day-001-unit-converter/
+│   └── day-002-text-statistics-analyzer/
 ├── c/
-│   └── day-001-unit-converter/
+│   ├── day-001-unit-converter/
+│   └── day-002-text-statistics-analyzer/
 └── README.md
 ```
 
@@ -41,6 +44,7 @@ commands, and sample output.
 | Day | Date       | Project        | Python                                                       | Java                                                     | C                                                 |
 |-----|------------|----------------|:------------------------------------------------------------:|:--------------------------------------------------------:|:-------------------------------------------------:|
 | 001 | 2026-12-13 | Unit converter | [✅](python/day-001-unit-converter)                           | [✅](java/day-001-unit-converter)                         | [✅](c/day-001-unit-converter)                     |
+| 002 | 2026-12-14 | Text statistics analyser | [✅](python/day-002-text-statistics-analyzer)        | [✅](java/day-002-text-statistics-analyzer)               | [✅](c/day-002-text-statistics-analyzer)           |
 
 Legend: ✅ implemented, tested and documented · 🚧 in progress · — not started.
 
@@ -69,6 +73,36 @@ $ ./converter 10 km mi
 10 km = 6.21371 mi
 ```
 
+### Day 002 — Text statistics analyser
+
+The same analyser in three languages: lines, words, characters (Unicode code points), bytes and
+sentences, plus a ranked word frequency list, from a file or standard input. Strict UTF-8
+decoding, a hand-written argument parser (`--top N`, `--ignore-case`, `--json`), errors with
+distinct exit statuses, and one written-down specification that all three versions implement
+to the byte.
+
+| Language | Entry point | Tests | Result |
+|----------|-------------|-------|--------|
+| Python 3.9+ | [`textstats/`](python/day-002-text-statistics-analyzer/textstats/cli.py) | `python3 -m unittest` | 91 tests pass |
+| Java 17+ | [`src/Main.java`](java/day-002-text-statistics-analyzer/src/Main.java) | `make test` | 95 checks pass |
+| C11 | [`main.c`](c/day-002-text-statistics-analyzer/main.c) | `make test` | 139 checks pass |
+
+All three print exactly the same report, including for non-ASCII input:
+
+```
+$ python3 -m textstats samples/sample.txt | head -6
+$ java -cp out Main samples/sample.txt | head -6
+$ ./textstats samples/sample.txt | head -6
+lines       6
+words       51
+characters  272
+bytes       272
+sentences   5
+```
+
+That equality is checked with `diff` across the three implementations, on ASCII and Korean
+text, with and without `--ignore-case` and `--json`.
+
 ## Running anything
 
 Each day's `README.md` has the exact commands; the tools each language needs:
@@ -80,6 +114,10 @@ cd python/day-001-unit-converter
 python3 converter.py 10 km mi          # one-shot
 python3 converter.py                    # interactive
 python3 -m unittest -v                  # tests
+
+cd ../day-002-text-statistics-analyzer
+python3 -m textstats --top 5 samples/sample.txt
+python3 -m unittest -v
 ```
 
 Python 3.9 or newer, standard library only.
@@ -91,6 +129,10 @@ cd java/day-001-unit-converter
 make run                                # compiles into out/ and runs
 make test                               # compiles and runs the test suite
 java -cp out Main 10 km mi              # after make build
+
+cd ../day-002-text-statistics-analyzer
+make run                                # reports on samples/sample.txt
+make test                               # compiles and runs the test suite
 ```
 
 A JDK 17 or newer (the code uses records and `instanceof` patterns). No external
@@ -103,6 +145,11 @@ cd c/day-001-unit-converter
 make                                    # builds ./converter
 make test                               # builds and runs ./test_converter
 make run                                # sample conversion
+
+cd ../day-002-text-statistics-analyzer
+make                                    # builds ./textstats
+make test                               # builds and runs ./test_textstats
+make run                                # reports on samples/sample.txt
 ```
 
 A C11 compiler (`cc`, `gcc` or `clang`) and `make`. The code builds cleanly with

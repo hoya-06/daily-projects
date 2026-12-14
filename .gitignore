@@ -12,8 +12,12 @@ out/
 # C
 *.o
 *.obj
-converter
-test_converter
+# Binaries built by each day's Makefile (anchored so that a C folder named
+# like a Python package is never ignored by accident).
+c/day-*/converter
+c/day-*/test_converter
+c/day-*/textstats
+c/day-*/test_textstats
 
 # Editors and OS
 .DS_Store

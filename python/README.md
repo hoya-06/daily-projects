@@ -8,6 +8,7 @@ self-contained: standard library only, no shared modules, no virtual environment
 | Day | Project                                              | Concepts                                                        | Tests |
 |-----|------------------------------------------------------|-----------------------------------------------------------------|-------|
 | 001 | [Unit converter](day-001-unit-converter)              | lookup tables, input validation, custom exceptions, argparse, `unittest` | 35 |
+| 002 | [Text statistics analyser](day-002-text-statistics-analyzer) | code points versus UTF-8 bytes, strict decoding, module split, hand-written CLI, deterministic reports | 91 |
 
 ## Requirements
 
@@ -20,6 +21,10 @@ cd day-001-unit-converter
 python3 converter.py 10 km mi      # one-shot
 python3 converter.py               # interactive
 python3 -m unittest -v             # test suite
+
+cd ../day-002-text-statistics-analyzer
+python3 -m textstats --top 5 samples/sample.txt
+python3 -m unittest -v
 ```
 
 ## Conventions

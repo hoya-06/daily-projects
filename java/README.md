@@ -8,7 +8,8 @@ harness, not JUnit).
 
 | Day | Project                                 | Concepts                                                          | Checks |
 |-----|-----------------------------------------|-------------------------------------------------------------------|--------|
-| 001 | [Unit converter](day-001-unit-converter) | records, enums, `LinkedHashMap` registries, exceptions, `String.format`, a testable CLI | 176 |
+| 001 | [Unit converter](day-001-unit-converter) | records, enums, `LinkedHashMap` registries, exceptions, `String.format`, a testable CLI | 178 |
+| 002 | [Text statistics analyser](day-002-text-statistics-analyzer) | code point arrays, records as values, `CharsetDecoder` in REPORT mode, a code-point `Comparable`, in-process CLI tests | 95 |
 
 ## Requirements
 
@@ -23,6 +24,10 @@ make build            # javac -d out src/*.java
 make run              # java -cp out Main   (interactive)
 make test             # java -cp out UnitConverterTest
 java -cp out Main 10 km mi
+
+cd ../day-002-text-statistics-analyzer
+make run              # reports on samples/sample.txt
+make test             # java -cp out TextStatisticsTest
 ```
 
 Without `make`:

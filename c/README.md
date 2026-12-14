@@ -8,7 +8,8 @@ conforming compiler.
 
 | Day | Project                                 | Concepts                                                                 | Checks |
 |-----|-----------------------------------------|--------------------------------------------------------------------------|--------|
-| 001 | [Unit converter](day-001-unit-converter) | structs and static tables, header/source split, buffer-aware string handling, `strtod` parsing, `snprintf` formatting, a zero-dependency test harness | 229 |
+| 001 | [Unit converter](day-001-unit-converter) | structs and static tables, header/source split, buffer-aware string handling, `strtod` parsing, `snprintf` formatting, a zero-dependency test harness | 232 |
+| 002 | [Text statistics analyser](day-002-text-statistics-analyzer) | hand-written UTF-8 decoder, code point arrays, `qsort` with a total-order comparator, a growable output buffer, explicit ownership | 139 |
 
 ## Requirements
 
@@ -23,6 +24,11 @@ make                  # builds ./converter
 make test             # builds and runs ./test_converter
 make run              # sample conversion
 make clean            # removes the binaries
+
+cd ../day-002-text-statistics-analyzer
+make                  # builds ./textstats
+make test             # builds and runs ./test_textstats
+make run              # reports on samples/sample.txt
 ```
 
 Without `make`:

@@ -1,0 +1,6 @@
+The quick brown fox jumps over the lazy dog. The dog wakes up and barks!
+
+A text analyser counts words, lines and sentences. Numbers such as 3.14 stay
+whole, because a full stop only ends a sentence when a space follows it.
+
+Every word is counted, and "the" usually wins.
