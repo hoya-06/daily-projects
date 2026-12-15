@@ -1,0 +1,10 @@
+id,name,score,city,note
+1,Alice,82.5,Seoul,
+2,Bob,91,"Busan","Ships on time"
+3,"Carol, Jr.",74,Daegu,"Prefers ""morning"" slots"
+4,Dave,,Seoul,
+5,Eve,88.25,Seoul,
+6,Frank,67,Busan,"Late
+pickup"
+7,"Grace ""G"" Hopper",95,Seoul,
+8,Henry,79,,

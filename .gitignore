@@ -18,6 +18,8 @@ c/day-*/converter
 c/day-*/test_converter
 c/day-*/textstats
 c/day-*/test_textstats
+c/day-*/csvagg
+c/day-*/test_csvagg
 
 # Editors and OS
 .DS_Store

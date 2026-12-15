@@ -10,6 +10,7 @@ harness, not JUnit).
 |-----|-----------------------------------------|-------------------------------------------------------------------|--------|
 | 001 | [Unit converter](day-001-unit-converter) | records, enums, `LinkedHashMap` registries, exceptions, `String.format`, a testable CLI | 178 |
 | 002 | [Text statistics analyser](day-002-text-statistics-analyzer) | code point arrays, records as values, `CharsetDecoder` in REPORT mode, a code-point `Comparable`, in-process CLI tests | 95 |
+| 003 | [CSV parser and column aggregator](day-003-csv-parser-aggregator) | RFC 4180 state machine over `int[]` code points, immutable records, fixed-point `long` arithmetic, explicit UTF-8 output, an in-process CLI harness | 190 |
 
 ## Requirements
 
@@ -28,6 +29,10 @@ java -cp out Main 10 km mi
 cd ../day-002-text-statistics-analyzer
 make run              # reports on samples/sample.txt
 make test             # java -cp out TextStatisticsTest
+
+cd ../day-003-csv-parser-aggregator
+make run              # profiles samples/sample.csv
+make test             # java -cp out CsvAggregatorTest
 ```
 
 Without `make`:

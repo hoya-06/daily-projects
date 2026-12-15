@@ -10,6 +10,7 @@ conforming compiler.
 |-----|-----------------------------------------|--------------------------------------------------------------------------|--------|
 | 001 | [Unit converter](day-001-unit-converter) | structs and static tables, header/source split, buffer-aware string handling, `strtod` parsing, `snprintf` formatting, a zero-dependency test harness | 232 |
 | 002 | [Text statistics analyser](day-002-text-statistics-analyzer) | hand-written UTF-8 decoder, code point arrays, `qsort` with a total-order comparator, a growable output buffer, explicit ownership | 139 |
+| 003 | [CSV parser and column aggregator](day-003-csv-parser-aggregator) | state machine over `uint32_t[]`, borrowed and owned memory written down in the header, checked 64-bit sums, `qsort` for distinct counts | 187 |
 
 ## Requirements
 
@@ -29,6 +30,11 @@ cd ../day-002-text-statistics-analyzer
 make                  # builds ./textstats
 make test             # builds and runs ./test_textstats
 make run              # reports on samples/sample.txt
+
+cd ../day-003-csv-parser-aggregator
+make                  # builds ./csvagg
+make test             # builds and runs ./test_csvagg
+make run              # profiles samples/sample.csv
 ```
 
 Without `make`:

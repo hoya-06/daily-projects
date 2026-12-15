@@ -9,6 +9,7 @@ self-contained: standard library only, no shared modules, no virtual environment
 |-----|------------------------------------------------------|-----------------------------------------------------------------|-------|
 | 001 | [Unit converter](day-001-unit-converter)              | lookup tables, input validation, custom exceptions, argparse, `unittest` | 35 |
 | 002 | [Text statistics analyser](day-002-text-statistics-analyzer) | code points versus UTF-8 bytes, strict decoding, module split, hand-written CLI, deterministic reports | 91 |
+| 003 | [CSV parser and column aggregator](day-003-csv-parser-aggregator) | RFC 4180 state machine, quoted fields and escaped quotes, fixed-point decimals, checked sums, type inference, positional errors | 209 |
 
 ## Requirements
 
@@ -24,6 +25,11 @@ python3 -m unittest -v             # test suite
 
 cd ../day-002-text-statistics-analyzer
 python3 -m textstats --top 5 samples/sample.txt
+python3 -m unittest -v
+
+cd ../day-003-csv-parser-aggregator
+python3 -m csvagg --stats samples/sample.csv
+python3 -m csvagg -d ';' --json samples/stores.csv
 python3 -m unittest -v
 ```
 

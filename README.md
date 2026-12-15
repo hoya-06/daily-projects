@@ -25,13 +25,16 @@ data is modelled, how errors travel, and what a test costs to write.
 daily-projects/
 ├── python/
 │   ├── day-001-unit-converter/
-│   └── day-002-text-statistics-analyzer/
+│   ├── day-002-text-statistics-analyzer/
+│   └── day-003-csv-parser-aggregator/
 ├── java/
 │   ├── day-001-unit-converter/
-│   └── day-002-text-statistics-analyzer/
+│   ├── day-002-text-statistics-analyzer/
+│   └── day-003-csv-parser-aggregator/
 ├── c/
 │   ├── day-001-unit-converter/
-│   └── day-002-text-statistics-analyzer/
+│   ├── day-002-text-statistics-analyzer/
+│   └── day-003-csv-parser-aggregator/
 └── README.md
 ```
 
@@ -45,6 +48,7 @@ commands, and sample output.
 |-----|------------|----------------|:------------------------------------------------------------:|:--------------------------------------------------------:|:-------------------------------------------------:|
 | 001 | 2026-12-13 | Unit converter | [✅](python/day-001-unit-converter)                           | [✅](java/day-001-unit-converter)                         | [✅](c/day-001-unit-converter)                     |
 | 002 | 2026-12-14 | Text statistics analyser | [✅](python/day-002-text-statistics-analyzer)        | [✅](java/day-002-text-statistics-analyzer)               | [✅](c/day-002-text-statistics-analyzer)           |
+| 003 | 2026-12-15 | CSV parser and aggregator | [✅](python/day-003-csv-parser-aggregator)        | [✅](java/day-003-csv-parser-aggregator)                  | [✅](c/day-003-csv-parser-aggregator)              |
 
 Legend: ✅ implemented, tested and documented · 🚧 in progress · — not started.
 
@@ -103,6 +107,39 @@ sentences   5
 That equality is checked with `diff` across the three implementations, on ASCII and Korean
 text, with and without `--ignore-case` and `--json`.
 
+### Day 003 — CSV parser and column aggregator
+
+The same profiler in three languages: an RFC 4180 CSV reader with quoted fields, `""` for a
+literal quote and line breaks inside quotes, plus type inference and aggregation per column —
+`integer`, `decimal`, `text` or `empty`, how many values and how many are empty, how many are
+distinct, and with `--stats` the minimum, maximum, sum and mean. Errors carry a line and a
+column; the numbers are scaled integers rather than doubles, so `0.1 + 0.2` is exactly `0.3`
+and a sum that would leave 64 bits is a message instead of a wrong answer.
+
+| Language | Entry point | Tests | Result |
+|----------|-------------|-------|--------|
+| Python 3.9+ | [`csvagg/`](python/day-003-csv-parser-aggregator/csvagg/cli.py) | `python3 -m unittest` | 209 tests pass |
+| Java 17+ | [`src/Main.java`](java/day-003-csv-parser-aggregator/src/Main.java) | `make test` | 190 checks pass |
+| C11 | [`main.c`](c/day-003-csv-parser-aggregator/main.c) | `make test` | 187 checks pass |
+
+All three print the same report, delimiters and quotes included:
+
+```
+$ python3 -m csvagg --stats samples/sample.csv | tail -5
+$ java -cp out Main --stats samples/sample.csv | tail -5
+$ ./csvagg --stats samples/sample.csv | tail -5
+column  type     count  empty  distinct  min  max     sum   mean
+id      integer      8      0         8    1    8      36   4.50
+name    text         8      0         8    -    -       -      -
+score   decimal      7      1         7   67   95  576.75  82.39
+city    text         7      1         3    -    -       -      -
+note    text         3      5         3    -    -       -      -
+```
+
+That equality is checked with `diff` across the three implementations for text and JSON
+reports, CRLF and bare-CR files, semicolon, tab and space delimiters, Korean column names, and
+multiline quoted fields — and for the error messages and exit statuses of malformed input.
+
 ## Running anything
 
 Each day's `README.md` has the exact commands; the tools each language needs:
@@ -118,6 +155,10 @@ python3 -m unittest -v                  # tests
 cd ../day-002-text-statistics-analyzer
 python3 -m textstats --top 5 samples/sample.txt
 python3 -m unittest -v
+
+cd ../day-003-csv-parser-aggregator
+python3 -m csvagg --stats samples/sample.csv
+python3 -m unittest -v
 ```
 
 Python 3.9 or newer, standard library only.
@@ -132,6 +173,10 @@ java -cp out Main 10 km mi              # after make build
 
 cd ../day-002-text-statistics-analyzer
 make run                                # reports on samples/sample.txt
+make test                               # compiles and runs the test suite
+
+cd ../day-003-csv-parser-aggregator
+make run                                # profiles samples/sample.csv
 make test                               # compiles and runs the test suite
 ```
 
@@ -150,6 +195,11 @@ cd ../day-002-text-statistics-analyzer
 make                                    # builds ./textstats
 make test                               # builds and runs ./test_textstats
 make run                                # reports on samples/sample.txt
+
+cd ../day-003-csv-parser-aggregator
+make                                    # builds ./csvagg
+make test                               # builds and runs ./test_csvagg
+make run                                # profiles samples/sample.csv
 ```
 
 A C11 compiler (`cc`, `gcc` or `clang`) and `make`. The code builds cleanly with
