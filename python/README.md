@@ -10,6 +10,7 @@ self-contained: standard library only, no shared modules, no virtual environment
 | 001 | [Unit converter](day-001-unit-converter)              | lookup tables, input validation, custom exceptions, argparse, `unittest` | 35 |
 | 002 | [Text statistics analyser](day-002-text-statistics-analyzer) | code points versus UTF-8 bytes, strict decoding, module split, hand-written CLI, deterministic reports | 91 |
 | 003 | [CSV parser and column aggregator](day-003-csv-parser-aggregator) | RFC 4180 state machine, quoted fields and escaped quotes, fixed-point decimals, checked sums, type inference, positional errors | 209 |
+| 004 | [Strict JSON reader, path query and tree summary](day-004-json-reader) | recursive-descent RFC 8259 parser, six-kind node tree, literal numbers with exact decimal comparison, UTF-16 surrogate pairs, strict UTF-8 + BOM, `--path` query language, deterministic tree summary | 244 |
 
 ## Requirements
 
@@ -30,6 +31,12 @@ python3 -m unittest -v
 cd ../day-003-csv-parser-aggregator
 python3 -m csvagg --stats samples/sample.csv
 python3 -m csvagg -d ';' --json samples/stores.csv
+python3 -m unittest -v
+
+cd ../day-004-json-reader
+python3 -m jsonread samples/sample.json
+python3 -m jsonread --path owner.name samples/sample.json
+python3 -m jsonread --json samples/sample.json
 python3 -m unittest -v
 ```
 

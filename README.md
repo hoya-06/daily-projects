@@ -26,15 +26,18 @@ daily-projects/
 ├── python/
 │   ├── day-001-unit-converter/
 │   ├── day-002-text-statistics-analyzer/
-│   └── day-003-csv-parser-aggregator/
+│   ├── day-003-csv-parser-aggregator/
+│   └── day-004-json-reader/
 ├── java/
 │   ├── day-001-unit-converter/
 │   ├── day-002-text-statistics-analyzer/
-│   └── day-003-csv-parser-aggregator/
+│   ├── day-003-csv-parser-aggregator/
+│   └── day-004-json-reader/
 ├── c/
 │   ├── day-001-unit-converter/
 │   ├── day-002-text-statistics-analyzer/
-│   └── day-003-csv-parser-aggregator/
+│   ├── day-003-csv-parser-aggregator/
+│   └── day-004-json-reader/
 └── README.md
 ```
 
@@ -49,6 +52,7 @@ commands, and sample output.
 | 001 | 2026-12-13 | Unit converter | [✅](python/day-001-unit-converter)                           | [✅](java/day-001-unit-converter)                         | [✅](c/day-001-unit-converter)                     |
 | 002 | 2026-12-14 | Text statistics analyser | [✅](python/day-002-text-statistics-analyzer)        | [✅](java/day-002-text-statistics-analyzer)               | [✅](c/day-002-text-statistics-analyzer)           |
 | 003 | 2026-12-15 | CSV parser and aggregator | [✅](python/day-003-csv-parser-aggregator)        | [✅](java/day-003-csv-parser-aggregator)                  | [✅](c/day-003-csv-parser-aggregator)              |
+| 004 | 2026-12-16 | Strict JSON reader and tree summary | [✅](python/day-004-json-reader)        | [✅](java/day-004-json-reader)                  | [✅](c/day-004-json-reader)              |
 
 Legend: ✅ implemented, tested and documented · 🚧 in progress · — not started.
 
@@ -140,6 +144,62 @@ That equality is checked with `diff` across the three implementations for text a
 reports, CRLF and bare-CR files, semicolon, tab and space delimiters, Korean column names, and
 multiline quoted fields — and for the error messages and exit statuses of malformed input.
 
+### Day 004 — Strict JSON reader, path query and tree summary
+
+The same reader in three languages: a recursive-descent parser for RFC 8259 JSON that builds
+a six-kind node tree (objects, arrays, strings, numbers, booleans, null), reports a
+deterministic summary — counts by kind, deepest level, the longest string in code points
+with a 32-code-point preview, and the smallest and largest number — and selects one value
+with `--path` (`user.name`, `items[0].price`, `[2]`). Numbers are stored as the written
+literal, never a `float`, and compared exactly with arbitrary-precision decimal scales.
+Strings decode every escape including UTF-16 surrogate pairs, reject raw control characters
+and lone surrogates; input is strict UTF-8 with one leading BOM ignored; every error gives a
+`line N, column M` in code points. Errors keep the same exit statuses as every other day.
+
+| Language | Entry point | Tests | Result |
+|----------|-------------|-------|--------|
+| Python 3.9+ | [`jsonread/`](python/day-004-json-reader/jsonread/cli.py) | `python3 -m unittest` | 244 tests pass |
+| Java 17+ | [`src/Main.java`](java/day-004-json-reader/src/Main.java) | `make test` | 242 checks pass |
+| C11 | [`main.c`](c/day-004-json-reader/main.c) | `make test` | 262 checks pass |
+
+All three print the same summary, the same path results and the same errors:
+
+```
+$ python3 -m jsonread samples/sample.json | head -13
+$ java -cp out Main samples/sample.json | head -13
+$ ./jsonread samples/sample.json | head -13
+input         samples/sample.json
+root          object
+depth         4
+nodes         22
+  object      3
+  array       2
+  string      10
+  number      5
+  boolean     1
+  null        1
+longestString 14  "daily-projects"
+minNumber     -2.5
+maxNumber     1e3
+```
+
+```
+$ python3 -m jsonread --path owner.name samples/sample.json
+$ java -cp out Main --path owner.name samples/sample.json
+$ ./jsonread --path owner.name samples/sample.json
+안성호
+
+$ python3 -m jsonread --path metrics --json samples/sample.json
+$ java -cp out Main --path metrics --json samples/sample.json
+$ ./jsonread --path metrics --json samples/sample.json
+{"stars":12,"ratio":0.875,"threshold":1e3,"floor":-2.5}
+```
+
+That equality is checked with `diff` across the three implementations on 128 cases — summary
+text and JSON, Korean keys, emoji, BOM, CRLF, escapes, huge exponents, path selections,
+malformed documents, path syntax and lookup errors, CLI usage errors and stdin — comparing
+stdout, stderr and exit status.
+
 ## Running anything
 
 Each day's `README.md` has the exact commands; the tools each language needs:
@@ -159,6 +219,11 @@ python3 -m unittest -v
 cd ../day-003-csv-parser-aggregator
 python3 -m csvagg --stats samples/sample.csv
 python3 -m unittest -v
+
+cd ../day-004-json-reader
+python3 -m jsonread samples/sample.json
+python3 -m jsonread --path owner.name samples/sample.json
+python3 -m unittest -v
 ```
 
 Python 3.9 or newer, standard library only.
@@ -177,6 +242,10 @@ make test                               # compiles and runs the test suite
 
 cd ../day-003-csv-parser-aggregator
 make run                                # profiles samples/sample.csv
+make test                               # compiles and runs the test suite
+
+cd ../day-004-json-reader
+make run                                # summarizes samples/sample.json
 make test                               # compiles and runs the test suite
 ```
 
@@ -200,6 +269,11 @@ cd ../day-003-csv-parser-aggregator
 make                                    # builds ./csvagg
 make test                               # builds and runs ./test_csvagg
 make run                                # profiles samples/sample.csv
+
+cd ../day-004-json-reader
+make                                    # builds ./jsonread
+make test                               # builds and runs ./test_jsonread
+make run                                # summarizes samples/sample.json
 ```
 
 A C11 compiler (`cc`, `gcc` or `clang`) and `make`. The code builds cleanly with

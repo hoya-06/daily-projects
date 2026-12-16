@@ -1,0 +1,18 @@
+{
+  "service": "daily-projects",
+  "day": 4,
+  "active": true,
+  "owner": {
+    "name": "안성호",
+    "handle": "@hoya06",
+    "languages": ["Python", "Java", "C"]
+  },
+  "metrics": {
+    "stars": 12,
+    "ratio": 0.875,
+    "threshold": 1e3,
+    "floor": -2.5
+  },
+  "notes": null,
+  "tags": ["json", "parser", "portfolio", "strict"]
+}

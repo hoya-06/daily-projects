@@ -20,6 +20,8 @@ c/day-*/textstats
 c/day-*/test_textstats
 c/day-*/csvagg
 c/day-*/test_csvagg
+c/day-*/jsonread
+c/day-*/test_jsonread
 
 # Editors and OS
 .DS_Store

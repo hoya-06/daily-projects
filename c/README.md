@@ -11,6 +11,7 @@ conforming compiler.
 | 001 | [Unit converter](day-001-unit-converter) | structs and static tables, header/source split, buffer-aware string handling, `strtod` parsing, `snprintf` formatting, a zero-dependency test harness | 232 |
 | 002 | [Text statistics analyser](day-002-text-statistics-analyzer) | hand-written UTF-8 decoder, code point arrays, `qsort` with a total-order comparator, a growable output buffer, explicit ownership | 139 |
 | 003 | [CSV parser and column aggregator](day-003-csv-parser-aggregator) | state machine over `uint32_t[]`, borrowed and owned memory written down in the header, checked 64-bit sums, `qsort` for distinct counts | 187 |
+| 004 | [Strict JSON reader, path query and tree summary](day-004-json-reader) | recursive-descent RFC 8259 parser over `uint32_t[]`, tagged node union with recursive ownership, literal numbers compared via decimal-string scales, length-aware UTF-8 strings, `--path` lookup, deterministic summary reports | 262 |
 
 ## Requirements
 
@@ -35,6 +36,11 @@ cd ../day-003-csv-parser-aggregator
 make                  # builds ./csvagg
 make test             # builds and runs ./test_csvagg
 make run              # profiles samples/sample.csv
+
+cd ../day-004-json-reader
+make                  # builds ./jsonread
+make test             # builds and runs ./test_jsonread
+make run              # summarizes samples/sample.json
 ```
 
 Without `make`:
