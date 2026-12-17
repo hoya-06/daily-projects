@@ -12,6 +12,7 @@ harness, not JUnit).
 | 002 | [Text statistics analyser](day-002-text-statistics-analyzer) | code point arrays, records as values, `CharsetDecoder` in REPORT mode, a code-point `Comparable`, in-process CLI tests | 95 |
 | 003 | [CSV parser and column aggregator](day-003-csv-parser-aggregator) | RFC 4180 state machine over `int[]` code points, immutable records, fixed-point `long` arithmetic, explicit UTF-8 output, an in-process CLI harness | 190 |
 | 004 | [Strict JSON reader, path query and tree summary](day-004-json-reader) | recursive-descent RFC 8259 parser over `int[]` code points, record-based value tree, literal numbers with decimal-string exact comparison, surrogate pairs, BOM, `--path` lookup, deterministic summary reports | 242 |
+| 005 | [Layered INI config parser and summary](day-005-ini-config-parser) | line-oriented grammar with code-point columns, records for the parsed file and mutable objects for the merged view, lexical typing without `parseInt`, layered overrides, longest-section query resolution, `-Xlint:all` clean builds | 227 |
 
 ## Requirements
 
@@ -39,6 +40,12 @@ cd ../day-004-json-reader
 make run              # summarizes samples/sample.json
 make test             # java -cp out JsonReaderTest
 ./run.sh --path owner.name samples/sample.json
+
+cd ../day-005-ini-config-parser
+make run              # summarizes samples/sample.ini
+make test             # java -cp out IniConfigTest
+./run.sh -o samples/sample.local.ini samples/sample.ini
+./run.sh -g server.port samples/sample.ini
 ```
 
 Without `make`:

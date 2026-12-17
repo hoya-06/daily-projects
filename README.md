@@ -27,17 +27,20 @@ daily-projects/
 │   ├── day-001-unit-converter/
 │   ├── day-002-text-statistics-analyzer/
 │   ├── day-003-csv-parser-aggregator/
-│   └── day-004-json-reader/
+│   ├── day-004-json-reader/
+│   └── day-005-ini-config-parser/
 ├── java/
 │   ├── day-001-unit-converter/
 │   ├── day-002-text-statistics-analyzer/
 │   ├── day-003-csv-parser-aggregator/
-│   └── day-004-json-reader/
+│   ├── day-004-json-reader/
+│   └── day-005-ini-config-parser/
 ├── c/
 │   ├── day-001-unit-converter/
 │   ├── day-002-text-statistics-analyzer/
 │   ├── day-003-csv-parser-aggregator/
-│   └── day-004-json-reader/
+│   ├── day-004-json-reader/
+│   └── day-005-ini-config-parser/
 └── README.md
 ```
 
@@ -53,6 +56,7 @@ commands, and sample output.
 | 002 | 2026-12-14 | Text statistics analyser | [✅](python/day-002-text-statistics-analyzer)        | [✅](java/day-002-text-statistics-analyzer)               | [✅](c/day-002-text-statistics-analyzer)           |
 | 003 | 2026-12-15 | CSV parser and aggregator | [✅](python/day-003-csv-parser-aggregator)        | [✅](java/day-003-csv-parser-aggregator)                  | [✅](c/day-003-csv-parser-aggregator)              |
 | 004 | 2026-12-16 | Strict JSON reader and tree summary | [✅](python/day-004-json-reader)        | [✅](java/day-004-json-reader)                  | [✅](c/day-004-json-reader)              |
+| 005 | 2026-12-17 | Layered INI config parser and summary | [✅](python/day-005-ini-config-parser)        | [✅](java/day-005-ini-config-parser)                  | [✅](c/day-005-ini-config-parser)              |
 
 Legend: ✅ implemented, tested and documented · 🚧 in progress · — not started.
 
@@ -200,6 +204,62 @@ text and JSON, Korean keys, emoji, BOM, CRLF, escapes, huge exponents, path sele
 malformed documents, path syntax and lookup errors, CLI usage errors and stdin — comparing
 stdout, stderr and exit status.
 
+### Day 005 — Layered INI config parser and summary
+
+The same reader in three languages: a line-oriented INI parser that builds sections and keys —
+with the global section for keys before the first header — and layers a base file with any
+number of `--override` files, later values winning. Bare values are typed lexically (integer,
+decimal, boolean, string) without converting anything, so `1.500` and a hundred-digit integer
+come back exactly as written; `"..."` honours backslash escapes including surrogate pairs and
+`'...'` is literal. Whole-line comments only, so a `#` inside a value survives. A summary reports
+layers, sections and keys (global and named), counts by type, overrides, the longest key path and
+the longest value in code points with a 32-code-point preview, and one line per section. `--get`
+resolves `section.key` against the sections that exist, taking the longest matching section name.
+Every error reads `file: line N, column M` in code points, with exit statuses `0` / `2` / `3`.
+
+| Language | Entry point | Tests | Result |
+|----------|-------------|-------|--------|
+| Python 3.9+ | [`iniconf/`](python/day-005-ini-config-parser/iniconf/cli.py) | `python3 -m unittest` | 246 tests pass |
+| Java 17+ | [`src/Main.java`](java/day-005-ini-config-parser/src/Main.java) | `make test` | 227 checks pass |
+| C11 | [`main.c`](c/day-005-ini-config-parser/main.c) | `make test` | 207 checks pass |
+
+All three print the same summary, the same selected values and the same errors:
+
+```
+$ python3 -m iniconf samples/sample.ini | head -12
+$ java -cp out Main samples/sample.ini | head -12
+$ ./iniconf samples/sample.ini | head -12
+source           samples/sample.ini
+sections         3
+keys             20
+  global         3
+  section        17
+integers         6
+decimals         2
+booleans         2
+strings          10
+overrides        0
+longestKey       26  "database.connectionTimeout"
+longestValue     31  "/var/log/daily-projects/app.log"
+```
+
+```
+$ python3 -m iniconf -g server.welcomeMessage samples/sample.ini
+$ java -cp out Main -g server.welcomeMessage samples/sample.ini
+$ ./iniconf -g server.welcomeMessage samples/sample.ini
+안녕하세요, 반갑습니다
+
+$ python3 -m iniconf -g database.port --json samples/sample.ini
+$ java -cp out Main -g database.port --json samples/sample.ini
+$ ./iniconf -g database.port --json samples/sample.ini
+5432
+```
+
+That equality is checked with `diff` across the three implementations on 154 cases — summary
+text and JSON, one to three layers, CRLF and bare CR, BOM, Korean keys and values, emoji,
+quoted and escaped values, every grammar error with its position, query syntax and lookup
+errors, CLI usage errors and stdin — comparing stdout, stderr and exit status.
+
 ## Running anything
 
 Each day's `README.md` has the exact commands; the tools each language needs:
@@ -224,6 +284,11 @@ cd ../day-004-json-reader
 python3 -m jsonread samples/sample.json
 python3 -m jsonread --path owner.name samples/sample.json
 python3 -m unittest -v
+
+cd ../day-005-ini-config-parser
+python3 -m iniconf samples/sample.ini
+python3 -m iniconf -o samples/sample.local.ini -g server.port samples/sample.ini
+python3 -m unittest -v
 ```
 
 Python 3.9 or newer, standard library only.
@@ -246,6 +311,10 @@ make test                               # compiles and runs the test suite
 
 cd ../day-004-json-reader
 make run                                # summarizes samples/sample.json
+make test                               # compiles and runs the test suite
+
+cd ../day-005-ini-config-parser
+make run                                # summarizes samples/sample.ini
 make test                               # compiles and runs the test suite
 ```
 
@@ -274,6 +343,11 @@ cd ../day-004-json-reader
 make                                    # builds ./jsonread
 make test                               # builds and runs ./test_jsonread
 make run                                # summarizes samples/sample.json
+
+cd ../day-005-ini-config-parser
+make                                    # builds ./iniconf
+make test                               # builds and runs ./test_iniconf
+make run                                # summarizes samples/sample.ini
 ```
 
 A C11 compiler (`cc`, `gcc` or `clang`) and `make`. The code builds cleanly with

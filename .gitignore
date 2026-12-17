@@ -22,6 +22,8 @@ c/day-*/csvagg
 c/day-*/test_csvagg
 c/day-*/jsonread
 c/day-*/test_jsonread
+c/day-*/iniconf
+c/day-*/test_iniconf
 
 # Editors and OS
 .DS_Store
