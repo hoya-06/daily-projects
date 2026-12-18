@@ -1,0 +1,17 @@
+# Day 006 sample: a small invoice
+# Each line is a statement; 'name = expr' assigns a variable.
+price = 12.5
+quantity = 4
+discount = 0.1
+
+subtotal = price * quantity
+subtotal * (1 - discount)
+tax = 0.08
+total = subtotal * (1 - discount) * (1 + tax)
+total
+total / 12
+2 ^ 10
+-2 ^ 2
+(1 + 2) ^ 3
+10 % 3
+1 / 3

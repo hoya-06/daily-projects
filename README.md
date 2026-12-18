@@ -28,19 +28,22 @@ daily-projects/
 │   ├── day-002-text-statistics-analyzer/
 │   ├── day-003-csv-parser-aggregator/
 │   ├── day-004-json-reader/
-│   └── day-005-ini-config-parser/
+│   ├── day-005-ini-config-parser/
+│   └── day-006-expression-evaluator/
 ├── java/
 │   ├── day-001-unit-converter/
 │   ├── day-002-text-statistics-analyzer/
 │   ├── day-003-csv-parser-aggregator/
 │   ├── day-004-json-reader/
-│   └── day-005-ini-config-parser/
+│   ├── day-005-ini-config-parser/
+│   └── day-006-expression-evaluator/
 ├── c/
 │   ├── day-001-unit-converter/
 │   ├── day-002-text-statistics-analyzer/
 │   ├── day-003-csv-parser-aggregator/
 │   ├── day-004-json-reader/
-│   └── day-005-ini-config-parser/
+│   ├── day-005-ini-config-parser/
+│   └── day-006-expression-evaluator/
 └── README.md
 ```
 
@@ -57,6 +60,7 @@ commands, and sample output.
 | 003 | 2026-12-15 | CSV parser and aggregator | [✅](python/day-003-csv-parser-aggregator)        | [✅](java/day-003-csv-parser-aggregator)                  | [✅](c/day-003-csv-parser-aggregator)              |
 | 004 | 2026-12-16 | Strict JSON reader and tree summary | [✅](python/day-004-json-reader)        | [✅](java/day-004-json-reader)                  | [✅](c/day-004-json-reader)              |
 | 005 | 2026-12-17 | Layered INI config parser and summary | [✅](python/day-005-ini-config-parser)        | [✅](java/day-005-ini-config-parser)                  | [✅](c/day-005-ini-config-parser)              |
+| 006 | 2026-12-18 | Exact arithmetic expression evaluator | [✅](python/day-006-expression-evaluator)        | [✅](java/day-006-expression-evaluator)                  | [✅](c/day-006-expression-evaluator)              |
 
 Legend: ✅ implemented, tested and documented · 🚧 in progress · — not started.
 
@@ -260,6 +264,56 @@ text and JSON, one to three layers, CRLF and bare CR, BOM, Korean keys and value
 quoted and escaped values, every grammar error with its position, query syntax and lookup
 errors, CLI usage errors and stdin — comparing stdout, stderr and exit status.
 
+### Day 006 — Exact arithmetic expression evaluator
+
+The same evaluator in three languages: a tokenizer feeds a precedence-climbing parser, which
+builds a syntax tree, and an evaluator walks the tree over exact fixed-point numbers held as
+scaled 64-bit integers. It supports integers and decimals with up to six fraction digits,
+unary `+`/`-`, `+ - * / %`, parentheses, right-associative powers `^` (with negative whole
+exponents), variables assigned with `=` and several statements separated by `;` or newlines;
+`#` starts a comment. Arithmetic is exact (`0.1 + 0.2` is `0.3`), rounds halves away from zero
+and checks a ±10^12 range so overflow is an error rather than a wrong answer. Every syntax,
+tokenizer, arithmetic and undefined-variable error reads `file: line N, column M` in code
+points, strict UTF-8 decoding reports the byte offset of a bad sequence, one leading BOM is
+dropped, `--json` prints results and variables, and exit statuses are `0` / `2` / `3`.
+
+| Language | Entry point | Tests | Result |
+|----------|-------------|-------|--------|
+| Python 3.9+ | [`exprcalc/`](python/day-006-expression-evaluator/exprcalc/cli.py) | `python3 -m unittest` | 136 tests pass |
+| Java 17+ | [`src/Main.java`](java/day-006-expression-evaluator/src/Main.java) | `make test` | 189 checks pass |
+| C11 | [`main.c`](c/day-006-expression-evaluator/main.c) | `make test` | 181 checks pass |
+
+All three print the same results, JSON and errors:
+
+```
+$ python3 -m exprcalc samples/sample.expr | head -4
+$ java -cp out Main samples/sample.expr | head -4
+$ ./exprcalc samples/sample.expr | head -4
+45
+48.6
+4.05
+1024
+```
+
+```
+$ python3 -m exprcalc -e "x = 1.5; x * 2; y = 2 ^ -1; y + x"
+$ java -cp out Main -e "x = 1.5; x * 2; y = 2 ^ -1; y + x"
+$ ./exprcalc -e "x = 1.5; x * 2; y = 2 ^ -1; y + x"
+3
+2
+
+$ python3 -m exprcalc -e "1 / 0"
+$ java -cp out Main -e "1 / 0"
+$ ./exprcalc -e "1 / 0"
+Error: <expr>: line 1, column 3: division by zero.
+```
+
+That equality is checked with `diff` across the three implementations on 116 cases — values,
+precedence and associativity, decimals and rounding, variables, JSON, every tokenizer,
+syntax and runtime error with its position, BOM and CRLF files, invalid UTF-8, Korean text in
+an error, standard input, `--eval` forms and CLI usage errors — comparing stdout, stderr and
+exit status.
+
 ## Running anything
 
 Each day's `README.md` has the exact commands; the tools each language needs:
@@ -289,6 +343,11 @@ cd ../day-005-ini-config-parser
 python3 -m iniconf samples/sample.ini
 python3 -m iniconf -o samples/sample.local.ini -g server.port samples/sample.ini
 python3 -m unittest -v
+
+cd ../day-006-expression-evaluator
+python3 -m exprcalc samples/sample.expr
+python3 -m exprcalc -e "1 + 2 * 3"
+python3 -m unittest -v
 ```
 
 Python 3.9 or newer, standard library only.
@@ -315,6 +374,10 @@ make test                               # compiles and runs the test suite
 
 cd ../day-005-ini-config-parser
 make run                                # summarizes samples/sample.ini
+make test                               # compiles and runs the test suite
+
+cd ../day-006-expression-evaluator
+make run                                # evaluates samples/sample.expr
 make test                               # compiles and runs the test suite
 ```
 
@@ -348,6 +411,11 @@ cd ../day-005-ini-config-parser
 make                                    # builds ./iniconf
 make test                               # builds and runs ./test_iniconf
 make run                                # summarizes samples/sample.ini
+
+cd ../day-006-expression-evaluator
+make                                    # builds ./exprcalc
+make test                               # builds and runs ./test_exprcalc
+make run                                # evaluates samples/sample.expr
 ```
 
 A C11 compiler (`cc`, `gcc` or `clang`) and `make`. The code builds cleanly with

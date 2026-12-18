@@ -24,6 +24,8 @@ c/day-*/jsonread
 c/day-*/test_jsonread
 c/day-*/iniconf
 c/day-*/test_iniconf
+c/day-*/exprcalc
+c/day-*/test_exprcalc
 
 # Editors and OS
 .DS_Store
