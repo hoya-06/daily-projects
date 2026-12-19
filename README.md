@@ -29,21 +29,24 @@ daily-projects/
 │   ├── day-003-csv-parser-aggregator/
 │   ├── day-004-json-reader/
 │   ├── day-005-ini-config-parser/
-│   └── day-006-expression-evaluator/
+│   ├── day-006-expression-evaluator/
+│   └── day-007-unified-diff/
 ├── java/
 │   ├── day-001-unit-converter/
 │   ├── day-002-text-statistics-analyzer/
 │   ├── day-003-csv-parser-aggregator/
 │   ├── day-004-json-reader/
 │   ├── day-005-ini-config-parser/
-│   └── day-006-expression-evaluator/
+│   ├── day-006-expression-evaluator/
+│   └── day-007-unified-diff/
 ├── c/
 │   ├── day-001-unit-converter/
 │   ├── day-002-text-statistics-analyzer/
 │   ├── day-003-csv-parser-aggregator/
 │   ├── day-004-json-reader/
 │   ├── day-005-ini-config-parser/
-│   └── day-006-expression-evaluator/
+│   ├── day-006-expression-evaluator/
+│   └── day-007-unified-diff/
 └── README.md
 ```
 
@@ -61,6 +64,7 @@ commands, and sample output.
 | 004 | 2026-12-16 | Strict JSON reader and tree summary | [✅](python/day-004-json-reader)        | [✅](java/day-004-json-reader)                  | [✅](c/day-004-json-reader)              |
 | 005 | 2026-12-17 | Layered INI config parser and summary | [✅](python/day-005-ini-config-parser)        | [✅](java/day-005-ini-config-parser)                  | [✅](c/day-005-ini-config-parser)              |
 | 006 | 2026-12-18 | Exact arithmetic expression evaluator | [✅](python/day-006-expression-evaluator)        | [✅](java/day-006-expression-evaluator)                  | [✅](c/day-006-expression-evaluator)              |
+| 007 | 2026-12-19 | LCS-based unified diff generator | [✅](python/day-007-unified-diff)        | [✅](java/day-007-unified-diff)                  | [✅](c/day-007-unified-diff)              |
 
 Legend: ✅ implemented, tested and documented · 🚧 in progress · — not started.
 
@@ -314,6 +318,67 @@ syntax and runtime error with its position, BOM and CRLF files, invalid UTF-8, K
 an error, standard input, `--eval` forms and CLI usage errors — comparing stdout, stderr and
 exit status.
 
+### Day 007 — LCS-based unified diff generator
+
+The same diff tool in three languages: two text files are read as strict UTF-8 (one leading
+BOM ignored, invalid bytes reported with their byte offset) and split into lines at LF, CRLF
+or bare CR, with a flag for whether the last line had a terminator. An LCS dynamic-programming
+table over lines — trimmed of the common prefix and suffix first, capped at 16,000,000 cells,
+with a delete-first tie-break — produces a shortest edit script. Changes are grouped into
+unified-diff hunks with `--context N` lines on each side (default 3; windows that touch
+merge), each with an `@@ -a,b +c,d @@` header, and lines without a terminator get
+`\ No newline at end of file`. `--stats` prints a key/value summary and one row per hunk, and
+`--json` prints the counts and hunk list. Exit statuses are `0` no differences, `1`
+differences found, `2` usage error and `3` unreadable or invalid input.
+
+| Language | Entry point | Tests | Result |
+|----------|-------------|-------|--------|
+| Python 3.9+ | [`unidiff/`](python/day-007-unified-diff/unidiff/cli.py) | `python3 -m unittest` | 164 tests pass |
+| Java 17+ | [`src/Main.java`](java/day-007-unified-diff/src/Main.java) | `make test` | 163 checks pass |
+| C11 | [`main.c`](c/day-007-unified-diff/main.c) | `make test` | 314 checks pass |
+
+All three print the same unified diff, stats and JSON:
+
+```
+$ python3 -m unidiff --stats samples/sample.old.txt samples/sample.new.txt
+$ java -cp out Main --stats samples/sample.old.txt samples/sample.new.txt
+$ ./unidiff --stats samples/sample.old.txt samples/sample.new.txt
+old           samples/sample.old.txt
+new           samples/sample.new.txt
+identical     no
+context       3
+oldLines      15
+newLines      15
+added         4
+removed       4
+unchanged     11
+hunks         2
+  hunk 1  @@ -1,7 +1,7 @@  added 3 removed 3
+  hunk 2  @@ -10,6 +10,6 @@  added 1 removed 1
+```
+
+```
+$ python3 -m unidiff samples/sample.old.txt samples/sample.new.txt | head -9
+$ java -cp out Main samples/sample.old.txt samples/sample.new.txt | head -9
+$ ./unidiff samples/sample.old.txt samples/sample.new.txt | head -9
+--- samples/sample.old.txt
++++ samples/sample.new.txt
+@@ -1,7 +1,7 @@
+ # Daily Projects
+-Day 006: expression evaluator
+-- exact fixed-point arithmetic
+-- precedence climbing
++Day 007: unified diff generator
++- line-by-line LCS comparison
+```
+
+That equality is checked with `diff` across the three implementations on 123 cases — diff,
+stats and JSON output, context sizes 0 to 4, identical and empty files, missing final
+newlines, CRLF and bare CR input, BOM, Korean and emoji content, file names with quotes,
+backslashes and Korean text, delete-first ties and repeated lines, hunk merge boundaries,
+invalid UTF-8 at several byte offsets, too-large inputs, standard input and CLI usage errors —
+comparing stdout, stderr and exit status.
+
 ## Running anything
 
 Each day's `README.md` has the exact commands; the tools each language needs:
@@ -348,6 +413,11 @@ cd ../day-006-expression-evaluator
 python3 -m exprcalc samples/sample.expr
 python3 -m exprcalc -e "1 + 2 * 3"
 python3 -m unittest -v
+
+cd ../day-007-unified-diff
+python3 -m unidiff samples/sample.old.txt samples/sample.new.txt
+python3 -m unidiff --stats samples/sample.old.txt samples/sample.new.txt
+python3 -m unittest -v
 ```
 
 Python 3.9 or newer, standard library only.
@@ -378,6 +448,10 @@ make test                               # compiles and runs the test suite
 
 cd ../day-006-expression-evaluator
 make run                                # evaluates samples/sample.expr
+make test                               # compiles and runs the test suite
+
+cd ../day-007-unified-diff
+make run                                # diffs the sample files
 make test                               # compiles and runs the test suite
 ```
 
@@ -416,6 +490,11 @@ cd ../day-006-expression-evaluator
 make                                    # builds ./exprcalc
 make test                               # builds and runs ./test_exprcalc
 make run                                # evaluates samples/sample.expr
+
+cd ../day-007-unified-diff
+make                                    # builds ./unidiff
+make test                               # builds and runs ./test_unidiff
+make run                                # diffs the sample files
 ```
 
 A C11 compiler (`cc`, `gcc` or `clang`) and `make`. The code builds cleanly with

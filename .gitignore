@@ -26,6 +26,8 @@ c/day-*/iniconf
 c/day-*/test_iniconf
 c/day-*/exprcalc
 c/day-*/test_exprcalc
+c/day-*/unidiff
+c/day-*/test_unidiff
 
 # Editors and OS
 .DS_Store

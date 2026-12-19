@@ -1,0 +1,15 @@
+# Daily Projects
+Day 007: unified diff generator
+- line-by-line LCS comparison
+- unified diff hunks with context
+- variables and powers
+- strict UTF-8 input
+- JSON report
+- exit status 0 / 2 / 3
+
+## Notes
+The parser builds a tree before evaluation.
+Errors carry line and column.
+Everything is covered by automated tests.
+Korean: 안녕하세요
+The end

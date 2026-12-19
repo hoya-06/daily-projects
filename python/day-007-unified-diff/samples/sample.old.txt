@@ -1,0 +1,15 @@
+# Daily Projects
+Day 006: expression evaluator
+- exact fixed-point arithmetic
+- precedence climbing
+- variables and powers
+- strict UTF-8 input
+- JSON report
+- exit status 0 / 2 / 3
+
+## Notes
+The parser builds a tree before evaluation.
+Errors carry line and column.
+Everything is tested by hand.
+Korean: 안녕하세요
+The end
