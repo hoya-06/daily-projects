@@ -30,7 +30,8 @@ daily-projects/
 │   ├── day-004-json-reader/
 │   ├── day-005-ini-config-parser/
 │   ├── day-006-expression-evaluator/
-│   └── day-007-unified-diff/
+│   ├── day-007-unified-diff/
+│   └── day-008-deque/
 ├── java/
 │   ├── day-001-unit-converter/
 │   ├── day-002-text-statistics-analyzer/
@@ -38,7 +39,8 @@ daily-projects/
 │   ├── day-004-json-reader/
 │   ├── day-005-ini-config-parser/
 │   ├── day-006-expression-evaluator/
-│   └── day-007-unified-diff/
+│   ├── day-007-unified-diff/
+│   └── day-008-deque/
 ├── c/
 │   ├── day-001-unit-converter/
 │   ├── day-002-text-statistics-analyzer/
@@ -46,7 +48,8 @@ daily-projects/
 │   ├── day-004-json-reader/
 │   ├── day-005-ini-config-parser/
 │   ├── day-006-expression-evaluator/
-│   └── day-007-unified-diff/
+│   ├── day-007-unified-diff/
+│   └── day-008-deque/
 └── README.md
 ```
 
@@ -65,6 +68,7 @@ commands, and sample output.
 | 005 | 2026-12-17 | Layered INI config parser and summary | [✅](python/day-005-ini-config-parser)        | [✅](java/day-005-ini-config-parser)                  | [✅](c/day-005-ini-config-parser)              |
 | 006 | 2026-12-18 | Exact arithmetic expression evaluator | [✅](python/day-006-expression-evaluator)        | [✅](java/day-006-expression-evaluator)                  | [✅](c/day-006-expression-evaluator)              |
 | 007 | 2026-12-19 | LCS-based unified diff generator | [✅](python/day-007-unified-diff)        | [✅](java/day-007-unified-diff)                  | [✅](c/day-007-unified-diff)              |
+| 008 | 2026-12-20 | Double-ended queue with two backends | [✅](python/day-008-deque)        | [✅](java/day-008-deque)                  | [✅](c/day-008-deque)              |
 
 Legend: ✅ implemented, tested and documented · 🚧 in progress · — not started.
 
@@ -379,6 +383,75 @@ backslashes and Korean text, delete-first ties and repeated lines, hunk merge bo
 invalid UTF-8 at several byte offsets, too-large inputs, standard input and CLI usage errors —
 comparing stdout, stderr and exit status.
 
+### Day 008 — Double-ended queue with two backends
+
+The same deque in three languages, built from scratch **twice**: once over a growable
+circular array (ring buffer) and once over a doubly linked list of nodes, selected with
+`--backend array|list`. One operation script drives both — `push_front`, `push_back`,
+`pop_front`, `pop_back`, `peek_front`, `peek_back`, `get`, `size`, `empty`, `clear`,
+`dump` — with blank lines, whole-line `#` comments, `line N, column M` errors in code
+points, strict UTF-8 input (one leading BOM dropped, invalid bytes reported with their byte
+offset) and LF/CRLF/bare CR line endings. The array grows by doubling (initial 8 slots,
+counted as reallocations); `--capacity N` bounds the size for both backends. `--stats` and
+`--json` report backend, capacity, limit, size, peak size, operations, pushes, pops,
+reallocations, nodes and final contents. Exit statuses are `0` success, `2` usage or
+script error (syntax, underflow, capacity, out-of-range index; the script is parsed before
+it runs so a syntax error wins over an earlier runtime failure) and `3` unreadable script
+or invalid UTF-8.
+
+| Language | Entry point | Tests | Result |
+|----------|-------------|-------|--------|
+| Python 3.9+ | [`dequeops/`](python/day-008-deque/dequeops/cli.py) | `python3 -m unittest` | 207 tests pass |
+| Java 17+ | [`src/Main.java`](java/day-008-deque/src/Main.java) | `make test` | 185 checks pass |
+| C11 | [`main.c`](c/day-008-deque/main.c) | `make test` | 430 checks pass |
+
+All three print the same outputs, statistics, JSON and errors:
+
+```
+$ python3 -m dequeops samples/sample.dq
+$ java -cp out Main samples/sample.dq
+$ ./dequeops samples/sample.dq
+[안녕, a, b]
+안녕
+b
+a
+[👋, a]
+2
+false
+true
+[]
+```
+
+```
+$ python3 -m dequeops --stats --backend list samples/sample.dq
+$ java -cp out Main --stats --backend list samples/sample.dq
+$ ./dequeops --stats --backend list samples/sample.dq
+backend         list
+capacity        -
+limit           none
+size            0
+peakSize        3
+operations      14
+pushes          4
+pops            2
+reallocations   0
+nodes           0
+contents        []
+```
+
+```
+$ printf 'push_back a\npush_back b\npush_back c\n' | python3 -m dequeops --capacity 2
+$ printf 'push_back a\npush_back b\npush_back c\n' | java -cp out Main --capacity 2
+$ printf 'push_back a\npush_back b\npush_back c\n' | ./dequeops --capacity 2
+Error: <stdin>: line 3, column 1: push_back exceeds the capacity of 2.
+```
+
+That equality is checked with `cmp` across the three implementations on 322 cases — output,
+stats and JSON for both backends, growth and ring wrap-around, capacity limits, Korean,
+emoji and NUL values, CRLF and bare CR, BOM, comments and whitespace, every syntax and
+runtime error with its position, invalid UTF-8 at several byte offsets, missing files,
+standard input and CLI usage errors — comparing stdout, stderr and exit status.
+
 ## Running anything
 
 Each day's `README.md` has the exact commands; the tools each language needs:
@@ -418,6 +491,11 @@ cd ../day-007-unified-diff
 python3 -m unidiff samples/sample.old.txt samples/sample.new.txt
 python3 -m unidiff --stats samples/sample.old.txt samples/sample.new.txt
 python3 -m unittest -v
+
+cd ../day-008-deque
+python3 -m dequeops samples/sample.dq
+python3 -m dequeops --stats --backend list samples/sample.dq
+python3 -m unittest -v
 ```
 
 Python 3.9 or newer, standard library only.
@@ -452,6 +530,10 @@ make test                               # compiles and runs the test suite
 
 cd ../day-007-unified-diff
 make run                                # diffs the sample files
+make test                               # compiles and runs the test suite
+
+cd ../day-008-deque
+make run                                # runs samples/sample.dq
 make test                               # compiles and runs the test suite
 ```
 
@@ -495,6 +577,11 @@ cd ../day-007-unified-diff
 make                                    # builds ./unidiff
 make test                               # builds and runs ./test_unidiff
 make run                                # diffs the sample files
+
+cd ../day-008-deque
+make                                    # builds ./dequeops
+make test                               # builds and runs ./test_dequeops
+make run                                # runs samples/sample.dq
 ```
 
 A C11 compiler (`cc`, `gcc` or `clang`) and `make`. The code builds cleanly with

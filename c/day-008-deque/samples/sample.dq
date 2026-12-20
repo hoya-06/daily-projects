@@ -1,0 +1,15 @@
+# Day 008 — deque operation script (both backends accept it)
+push_back a
+push_back b
+push_front 안녕
+dump
+pop_front
+pop_back
+peek_front
+push_front 👋
+dump
+size
+empty
+clear
+empty
+dump

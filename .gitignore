@@ -28,6 +28,8 @@ c/day-*/exprcalc
 c/day-*/test_exprcalc
 c/day-*/unidiff
 c/day-*/test_unidiff
+c/day-*/dequeops
+c/day-*/test_dequeops
 
 # Editors and OS
 .DS_Store
