@@ -30,6 +30,8 @@ c/day-*/unidiff
 c/day-*/test_unidiff
 c/day-*/dequeops
 c/day-*/test_dequeops
+c/day-*/hashops
+c/day-*/test_hashops
 
 # Editors and OS
 .DS_Store

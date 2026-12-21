@@ -31,7 +31,8 @@ daily-projects/
 │   ├── day-005-ini-config-parser/
 │   ├── day-006-expression-evaluator/
 │   ├── day-007-unified-diff/
-│   └── day-008-deque/
+│   ├── day-008-deque/
+│   └── day-009-hash-table/
 ├── java/
 │   ├── day-001-unit-converter/
 │   ├── day-002-text-statistics-analyzer/
@@ -40,7 +41,8 @@ daily-projects/
 │   ├── day-005-ini-config-parser/
 │   ├── day-006-expression-evaluator/
 │   ├── day-007-unified-diff/
-│   └── day-008-deque/
+│   ├── day-008-deque/
+│   └── day-009-hash-table/
 ├── c/
 │   ├── day-001-unit-converter/
 │   ├── day-002-text-statistics-analyzer/
@@ -49,7 +51,8 @@ daily-projects/
 │   ├── day-005-ini-config-parser/
 │   ├── day-006-expression-evaluator/
 │   ├── day-007-unified-diff/
-│   └── day-008-deque/
+│   ├── day-008-deque/
+│   └── day-009-hash-table/
 └── README.md
 ```
 
@@ -69,6 +72,7 @@ commands, and sample output.
 | 006 | 2026-12-18 | Exact arithmetic expression evaluator | [✅](python/day-006-expression-evaluator)        | [✅](java/day-006-expression-evaluator)                  | [✅](c/day-006-expression-evaluator)              |
 | 007 | 2026-12-19 | LCS-based unified diff generator | [✅](python/day-007-unified-diff)        | [✅](java/day-007-unified-diff)                  | [✅](c/day-007-unified-diff)              |
 | 008 | 2026-12-20 | Double-ended queue with two backends | [✅](python/day-008-deque)        | [✅](java/day-008-deque)                  | [✅](c/day-008-deque)              |
+| 009 | 2026-12-21 | Hash table with two collision strategies | [✅](python/day-009-hash-table)        | [✅](java/day-009-hash-table)                  | [✅](c/day-009-hash-table)              |
 
 Legend: ✅ implemented, tested and documented · 🚧 in progress · — not started.
 
@@ -452,6 +456,92 @@ emoji and NUL values, CRLF and bare CR, BOM, comments and whitespace, every synt
 runtime error with its position, invalid UTF-8 at several byte offsets, missing files,
 standard input and CLI usage errors — comparing stdout, stderr and exit status.
 
+### Day 009 — Hash table with two collision strategies
+
+The same hash table in three languages, built from scratch **twice**: once with separate
+chaining (an array of buckets, each a singly linked list of nodes) and once with open
+addressing (linear probing with tombstone deletion), selected with
+`--strategy chaining|probing`. Both use the same 64-bit FNV-1a hash over the UTF-8 bytes of
+the key (`hash K` prints the 16 hex digits), a power-of-two capacity with
+`hash & (capacity - 1)` as the home index, and the same three-quarters load-factor growth
+(`(size + 1) * 4 > capacity * 3` for chaining, `(used + 1) * 4 > capacity * 3` counting
+tombstones for probing), with the same rehash order — so bucket layouts, probe counts,
+maximum chain/probe lengths and resize counts match across Python, Java and C. One
+operation script drives both — `put`, `get`, `delete`, `has`, `hash`, `size`, `empty`,
+`clear`, `keys`, `load`, `dump` — with blank lines, whole-line `#` comments, `line N,
+column M` errors in code points, strict UTF-8 input (one leading BOM dropped, invalid bytes
+reported with their byte offset) and LF/CRLF/bare CR line endings. `--capacity N` sets the
+initial bucket count (a power of two from 4 to 1,048,576). `--stats` and `--json` report
+strategy, capacity, size, peak size, load factor, operations, puts, overwrites, deletes,
+lookups, resizes, collisions, probes, max chain (chaining), max probe and tombstones
+(probing), buckets used and the entries sorted by key in code-point order. Exit statuses
+are `0` success, `2` usage or script error (syntax, missing key, maximum capacity; the
+script is parsed before it runs so a syntax error wins over an earlier runtime failure) and
+`3` unreadable script or invalid UTF-8.
+
+| Language | Entry point | Tests | Result |
+|----------|-------------|-------|--------|
+| Python 3.9+ | [`hashops/`](python/day-009-hash-table/hashops/cli.py) | `python3 -m unittest` | 196 tests pass |
+| Java 17+ | [`src/Main.java`](java/day-009-hash-table/src/Main.java) | `make test` | 187 checks pass |
+| C11 | [`main.c`](c/day-009-hash-table/main.c) | `make test` | 581 checks pass |
+
+All three print the same outputs, statistics, JSON and errors:
+
+```
+$ python3 -m hashops samples/sample.ht
+$ java -cp out Main samples/sample.ht
+$ ./hashops samples/sample.ht
+true
+Grace
+[lang, name]
+2
+false
+6: name=Grace
+0.125
+세상
+c350dc13bddecc69
+[name, 안녕, 👋]
+3
+true
+```
+
+```
+$ python3 -m hashops --stats --strategy probing samples/sample.ht
+$ java -cp out Main --stats --strategy probing samples/sample.ht
+$ ./hashops --stats --strategy probing samples/sample.ht
+strategy        probing
+capacity        8
+size            0
+peakSize        3
+loadFactor      0.000
+operations      20
+puts            5
+overwrites      1
+deletes         1
+lookups         4
+resizes         0
+collisions      0
+probes          12
+maxChain        -
+maxProbe        3
+tombstones      0
+bucketsUsed     0
+entries         []
+```
+
+```
+$ printf 'put a 1\nget a\nget missing\n' | python3 -m hashops
+$ printf 'put a 1\nget a\nget missing\n' | java -cp out Main
+$ printf 'put a 1\nget a\nget missing\n' | ./hashops
+Error: <stdin>: line 3, column 1: key 'missing' not found.
+```
+
+That equality is checked with `cmp` across the three implementations on 378 cases — output,
+stats and JSON for both strategies, collisions, tombstones, resizes, Korean, emoji and NUL
+keys/values, CRLF and bare CR, BOM, every syntax and runtime error with its position,
+invalid UTF-8 at several byte offsets, missing files, standard input and CLI usage errors —
+comparing stdout, stderr and exit status.
+
 ## Running anything
 
 Each day's `README.md` has the exact commands; the tools each language needs:
@@ -496,6 +586,11 @@ cd ../day-008-deque
 python3 -m dequeops samples/sample.dq
 python3 -m dequeops --stats --backend list samples/sample.dq
 python3 -m unittest -v
+
+cd ../day-009-hash-table
+python3 -m hashops samples/sample.ht
+python3 -m hashops --stats --strategy probing samples/sample.ht
+python3 -m unittest -v
 ```
 
 Python 3.9 or newer, standard library only.
@@ -534,6 +629,10 @@ make test                               # compiles and runs the test suite
 
 cd ../day-008-deque
 make run                                # runs samples/sample.dq
+make test                               # compiles and runs the test suite
+
+cd ../day-009-hash-table
+make run                                # runs samples/sample.ht
 make test                               # compiles and runs the test suite
 ```
 
@@ -582,6 +681,11 @@ cd ../day-008-deque
 make                                    # builds ./dequeops
 make test                               # builds and runs ./test_dequeops
 make run                                # runs samples/sample.dq
+
+cd ../day-009-hash-table
+make                                    # builds ./hashops
+make test                               # builds and runs ./test_hashops
+make run                                # runs samples/sample.ht
 ```
 
 A C11 compiler (`cc`, `gcc` or `clang`) and `make`. The code builds cleanly with

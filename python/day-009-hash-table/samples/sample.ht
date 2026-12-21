@@ -1,0 +1,21 @@
+# Day 009 — hash table operation script (both strategies accept it)
+put name Ada
+put lang Python
+put name Grace
+has lang
+get name
+keys
+size
+delete lang
+has lang
+dump
+load
+put 안녕 세상
+put 👋 반가워
+get 안녕
+hash 안녕
+keys
+size
+clear
+empty
+dump
