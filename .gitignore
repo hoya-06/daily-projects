@@ -32,6 +32,8 @@ c/day-*/dequeops
 c/day-*/test_dequeops
 c/day-*/hashops
 c/day-*/test_hashops
+c/day-*/bstops
+c/day-*/test_bstops
 
 # Editors and OS
 .DS_Store

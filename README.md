@@ -32,7 +32,8 @@ daily-projects/
 │   ├── day-006-expression-evaluator/
 │   ├── day-007-unified-diff/
 │   ├── day-008-deque/
-│   └── day-009-hash-table/
+│   ├── day-009-hash-table/
+│   └── day-010-bst/
 ├── java/
 │   ├── day-001-unit-converter/
 │   ├── day-002-text-statistics-analyzer/
@@ -42,7 +43,8 @@ daily-projects/
 │   ├── day-006-expression-evaluator/
 │   ├── day-007-unified-diff/
 │   ├── day-008-deque/
-│   └── day-009-hash-table/
+│   ├── day-009-hash-table/
+│   └── day-010-bst/
 ├── c/
 │   ├── day-001-unit-converter/
 │   ├── day-002-text-statistics-analyzer/
@@ -52,7 +54,8 @@ daily-projects/
 │   ├── day-006-expression-evaluator/
 │   ├── day-007-unified-diff/
 │   ├── day-008-deque/
-│   └── day-009-hash-table/
+│   ├── day-009-hash-table/
+│   └── day-010-bst/
 └── README.md
 ```
 
@@ -73,6 +76,7 @@ commands, and sample output.
 | 007 | 2026-12-19 | LCS-based unified diff generator | [✅](python/day-007-unified-diff)        | [✅](java/day-007-unified-diff)                  | [✅](c/day-007-unified-diff)              |
 | 008 | 2026-12-20 | Double-ended queue with two backends | [✅](python/day-008-deque)        | [✅](java/day-008-deque)                  | [✅](c/day-008-deque)              |
 | 009 | 2026-12-21 | Hash table with two collision strategies | [✅](python/day-009-hash-table)        | [✅](java/day-009-hash-table)                  | [✅](c/day-009-hash-table)              |
+| 010 | 2026-12-22 | Binary search tree with plain and AVL variants | [✅](python/day-010-bst)        | [✅](java/day-010-bst)                  | [✅](c/day-010-bst)              |
 
 Legend: ✅ implemented, tested and documented · 🚧 in progress · — not started.
 
@@ -542,6 +546,129 @@ keys/values, CRLF and bare CR, BOM, every syntax and runtime error with its posi
 invalid UTF-8 at several byte offsets, missing files, standard input and CLI usage errors —
 comparing stdout, stderr and exit status.
 
+### Day 010 — Binary search tree with plain and AVL variants
+
+The same binary search tree in three languages, built from scratch **twice**: an unbalanced
+plain BST and a self-balancing AVL tree, selected with `--variant plain|avl`. Every node is
+an explicit object holding a key/value pair, left and right children and its height (empty
+tree 0, leaf 1); no library map or tree stands in for the tree. The AVL variant refreshes
+heights on the path back to the root after every insert and delete and repairs a node that
+leaves balance −1..1 with one of four rotation cases — `LL` and `RR` (one basic rotation) or
+`LR` and `RL` (two) — counting `ll`, `rr`, `lr`, `rl` and the basic-rotation total
+(`rotations = ll + rr + 2 * (lr + rl)`; plain prints `-`/`null`). One operation script
+drives both variants — `insert K V`, `search K`, `contains K`, `delete K`, `min`, `max`,
+`predecessor K`, `successor K`, `height`, `size`, `empty`, `clear`,
+`traversal inorder|preorder|postorder|level`, `between LO HI`, `dump` — with blank lines,
+whole-line `#` comments, `line N, column M` errors in code points, strict UTF-8 input (one
+leading BOM dropped, invalid bytes reported with their byte offset) and LF/CRLF/bare CR line
+endings. Two-child deletion replaces the node with its in-order successor and counts deletes
+by case (`deletesLeaf`, `deletesOneChild`, `deletesTwoChildren`); `between` is an inclusive
+pruned in-order walk; every operation is iterative with an explicit stack, so sorted-key
+stress trees never exhaust the call stack. Keys are ordered by Unicode code point (Python
+string order, explicit code-point comparison in Java because UTF-16 order would put emoji
+below U+E000, UTF-8 byte order in C). `--stats` and `--json` report variant, nodes, peak
+nodes, height, leaves, operations, inserts, overwrites, deletes by case, lookups,
+comparisons, rotations (total, LL, RR, LR, RL) and the keys sorted by code point. Exit
+statuses are `0` success, `2` usage or script error (syntax, missing key, empty tree, no
+predecessor/successor; the script is parsed before it runs so a syntax error wins over an
+earlier runtime failure) and `3` unreadable script or invalid UTF-8.
+
+| Language | Entry point | Tests | Result |
+|----------|-------------|-------|--------|
+| Python 3.9+ | [`bstops/`](python/day-010-bst/bstops/cli.py) | `python3 -m unittest` | 207 tests pass |
+| Java 17+ | [`src/Main.java`](java/day-010-bst/src/Main.java) | `make test` | 213 checks pass |
+| C11 | [`main.c`](c/day-010-bst/main.c) | `make test` | 979 checks pass |
+
+All three print the same outputs, statistics, JSON and errors:
+
+```
+$ python3 -m bstops samples/sample.bst
+$ java -cp out Main samples/sample.bst
+$ ./bstops samples/sample.bst
+6
+3
+false
+true
+false
+d
+10
+50
+30
+50
+20
+30
+[10, 20, 25, 30, 40, 50]
+[30, 20, 10, 25, 40, 50]
+[10, 25, 20, 50, 40, 30]
+[30, 20, 40, 10, 25, 50]
+[20, 25, 30, 40]
+30=c (h=3, bf=0)
+  20=b (h=2, bf=0)
+    10=a (h=1, bf=0)
+    25=f (h=1, bf=0)
+  40=d (h=2, bf=-1)
+    50=e (h=1, bf=0)
+FORTY
+3
+3
+[10, 20, 50]
+50=e (h=3, bf=2)
+  20=b (h=2, bf=1)
+    10=a (h=1, bf=0)
+10
+👋
+[10, 20, 50, 안녕, 👋]
+[안녕, 👋]
+false
+[10, 20, 50, 👋]
+true
+0
+0
+```
+
+```
+$ python3 -m bstops --variant avl --stats samples/sample.bst
+$ java -cp out Main --variant avl --stats samples/sample.bst
+$ ./bstops --variant avl --stats samples/sample.bst
+variant               avl
+nodes                 0
+peakNodes             6
+height                0
+leaves                0
+operations            47
+inserts               9
+overwrites            1
+deletes               4
+deletesLeaf           1
+deletesOneChild       1
+deletesTwoChildren    2
+lookups               5
+comparisons           70
+rotations             6
+ll                    2
+rr                    2
+lr                    0
+rl                    1
+keys                  []
+```
+
+```
+$ printf 'insert b 2\ninsert a 1\nsearch missing\n' | python3 -m bstops
+$ printf 'insert b 2\ninsert a 1\nsearch missing\n' | java -cp out Main
+$ printf 'insert b 2\ninsert a 1\nsearch missing\n' | ./bstops
+Error: <stdin>: line 3, column 1: key 'missing' not found.
+```
+
+That equality is checked with `cmp` across the three implementations on 386 cases — output,
+stats and JSON for both variants, every LL/RR/LR/RL rotation and deletion rotation, all four
+traversals, inclusive/inverted ranges, Korean, emoji, U+E000 and NUL keys/values, sorted and
+reverse-sorted 200-key stress trees, 1500-node skewed plain trees, CRLF and bare CR, BOM,
+every syntax and runtime error with its position, invalid UTF-8 at several byte offsets,
+missing files, standard input and CLI usage errors — comparing stdout, stderr and exit
+status. The Java build is warning-free under `javac -Xlint:all`, and the C build is
+warning-free under `-Wall -Wextra -Wpedantic` and clean under UBSan
+(`-fsanitize=undefined -fno-sanitize-recover=all`).
+
 ## Running anything
 
 Each day's `README.md` has the exact commands; the tools each language needs:
@@ -591,6 +718,11 @@ cd ../day-009-hash-table
 python3 -m hashops samples/sample.ht
 python3 -m hashops --stats --strategy probing samples/sample.ht
 python3 -m unittest -v
+
+cd ../day-010-bst
+python3 -m bstops samples/sample.bst
+python3 -m bstops --variant avl --stats samples/sample.bst
+python3 -m unittest -v
 ```
 
 Python 3.9 or newer, standard library only.
@@ -633,6 +765,10 @@ make test                               # compiles and runs the test suite
 
 cd ../day-009-hash-table
 make run                                # runs samples/sample.ht
+make test                               # compiles and runs the test suite
+
+cd ../day-010-bst
+make run                                # runs samples/sample.bst
 make test                               # compiles and runs the test suite
 ```
 
@@ -686,6 +822,11 @@ cd ../day-009-hash-table
 make                                    # builds ./hashops
 make test                               # builds and runs ./test_hashops
 make run                                # runs samples/sample.ht
+
+cd ../day-010-bst
+make                                    # builds ./bstops
+make test                               # builds and runs ./test_bstops
+make run                                # runs samples/sample.bst
 ```
 
 A C11 compiler (`cc`, `gcc` or `clang`) and `make`. The code builds cleanly with
