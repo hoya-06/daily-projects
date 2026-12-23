@@ -34,6 +34,8 @@ c/day-*/hashops
 c/day-*/test_hashops
 c/day-*/bstops
 c/day-*/test_bstops
+c/day-*/heapops
+c/day-*/test_heapops
 
 # Editors and OS
 .DS_Store

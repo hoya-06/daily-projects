@@ -33,7 +33,8 @@ daily-projects/
 │   ├── day-007-unified-diff/
 │   ├── day-008-deque/
 │   ├── day-009-hash-table/
-│   └── day-010-bst/
+│   ├── day-010-bst/
+│   └── day-011-binary-heap/
 ├── java/
 │   ├── day-001-unit-converter/
 │   ├── day-002-text-statistics-analyzer/
@@ -44,7 +45,8 @@ daily-projects/
 │   ├── day-007-unified-diff/
 │   ├── day-008-deque/
 │   ├── day-009-hash-table/
-│   └── day-010-bst/
+│   ├── day-010-bst/
+│   └── day-011-binary-heap/
 ├── c/
 │   ├── day-001-unit-converter/
 │   ├── day-002-text-statistics-analyzer/
@@ -55,7 +57,8 @@ daily-projects/
 │   ├── day-007-unified-diff/
 │   ├── day-008-deque/
 │   ├── day-009-hash-table/
-│   └── day-010-bst/
+│   ├── day-010-bst/
+│   └── day-011-binary-heap/
 └── README.md
 ```
 
@@ -77,6 +80,7 @@ commands, and sample output.
 | 008 | 2026-12-20 | Double-ended queue with two backends | [✅](python/day-008-deque)        | [✅](java/day-008-deque)                  | [✅](c/day-008-deque)              |
 | 009 | 2026-12-21 | Hash table with two collision strategies | [✅](python/day-009-hash-table)        | [✅](java/day-009-hash-table)                  | [✅](c/day-009-hash-table)              |
 | 010 | 2026-12-22 | Binary search tree with plain and AVL variants | [✅](python/day-010-bst)        | [✅](java/day-010-bst)                  | [✅](c/day-010-bst)              |
+| 011 | 2026-12-23 | Binary heap / priority queue with min and max variants | [✅](python/day-011-binary-heap)        | [✅](java/day-011-binary-heap)                  | [✅](c/day-011-binary-heap)              |
 
 Legend: ✅ implemented, tested and documented · 🚧 in progress · — not started.
 
@@ -669,6 +673,145 @@ status. The Java build is warning-free under `javac -Xlint:all`, and the C build
 warning-free under `-Wall -Wextra -Wpedantic` and clean under UBSan
 (`-fsanitize=undefined -fno-sanitize-recover=all`).
 
+### Day 011 — Binary heap / priority queue with min and max variants
+
+The same binary heap in three languages, built from scratch as an **array-backed complete
+binary tree** (index `i` has parent `(i - 1) // 2` and children `2*i + 1`, `2*i + 2`; no
+library heap). `--variant min|max` selects a min-heap (default) or max-heap; entries are
+`(key, value, seq)` with a strictly increasing insertion sequence number, so keys order by
+Unicode code point and **equal keys always pop FIFO** in both variants. One operation script
+drives it — `push K V`, `pop`, `peek`, `size`, `empty`, `clear`, `contains K`, `delete K`,
+`build K=V ...`, `sort`, `dump` — with blank lines, whole-line `#` comments, `line N, column
+M` errors in code points, strict UTF-8 input (one leading BOM dropped, invalid bytes reported
+with their byte offset) and LF/CRLF/bare CR line endings. `delete K` scans the array for the
+first matching key, swaps it with the last slot and repairs by sift-up or sift-down; `build`
+replaces the contents (split at the first `=`; value may be empty) and runs bottom-up Floyd
+heapify; `sort` is a non-destructive heapsort on a copy that prints `key=value` lines in
+extraction order; `dump` prints pre-order tree lines `<indent><index>: <key>=<value>`. The
+counters are written down and identical across languages — `comparisons`, `swaps`, `siftUps`,
+`siftDowns`, `reallocations`, `operations`, `pushes`, `pops`, `deletes`, `builds`, `sorts`,
+`size`, `peakSize`, `capacity`. Capacity starts at 0, the first growth allocates 8 slots and
+later growth doubles. `--stats` and `--json` report all of it plus `entries` in array order
+(`[k=v, ...]` / `[{"key": ..., "value": ...}]`). Exit statuses are `0` success, `2` usage or
+script error (syntax, empty heap, missing key; the script is parsed before it runs so a
+syntax error wins over an earlier runtime failure) and `3` unreadable script or invalid UTF-8.
+
+| Language | Entry point | Tests | Result |
+|----------|-------------|-------|--------|
+| Python 3.9+ | [`heapops/`](python/day-011-binary-heap/heapops/cli.py) | `python3 -m unittest` | 160 tests pass |
+| Java 17+ | [`src/Main.java`](java/day-011-binary-heap/src/Main.java) | `make test` | 137 checks pass |
+| C11 | [`main.c`](c/day-011-binary-heap/main.c) | `make test` | 459 checks pass |
+
+All three print the same outputs, statistics, JSON and errors:
+
+```
+$ python3 -m heapops samples/sample.heap
+$ java -cp out Main samples/sample.heap
+$ ./heapops samples/sample.heap
+6
+false
+10=a
+true
+false
+0: 10=a
+  1: 20=b
+    3: 30=c
+    4: 40=d
+  2: 20=B
+    5: 50=e
+10=a
+20=b
+4
+2
+40=d
+50=e
+7
+0: 1=a
+  1: 4=d
+    3: 9=i
+    4: 8=h
+  2: 3=c
+    5: 5=e
+    6: 7=g
+1=a
+1=a
+3=c
+4=d
+5=e
+7=g
+8=h
+9=i
+1=a
+3=c
+4=d
+5=e
+7=g
+8=h
+9=i
+4=d
+4=d
+5=e
+5=오
+7=g
+8=h
+9=i
+안녕=세상
+👋=반가워
+false
+4=d
+5=e
+5=오
+7=g
+8=h
+9=i
+안녕=세상
+0
+true
+```
+
+```
+$ python3 -m heapops --variant max --stats samples/sample.heap
+$ java -cp out Main --variant max --stats samples/sample.heap
+$ ./heapops --variant max --stats samples/sample.heap
+variant               max
+size                  0
+peakSize              8
+capacity              8
+operations            41
+pushes                10
+pops                  4
+deletes               4
+builds                1
+sorts                 5
+comparisons           108
+swaps                 75
+siftUps               12
+siftDowns             35
+reallocations         1
+entries               []
+```
+
+```
+$ printf 'push k first\npush k second\npop\n' | python3 -m heapops
+$ printf 'push k first\npush k second\npop\n' | java -cp out Main
+$ printf 'push k first\npush k second\npop\n' | ./heapops
+k=first
+
+$ printf 'pop\n' | python3 -m heapops
+Error: <stdin>: line 1, column 1: heap is empty.
+```
+
+That equality is checked with `cmp` across the three implementations on 388 cases — output,
+stats and JSON for both variants, FIFO tie-breaking, Floyd bulk builds of up to 120 entries,
+every delete repair path (root, last slot, middle sift-up and sift-down, duplicates), heap
+stress scripts with sorted, reverse-sorted, duplicate-heavy and churned data, Korean, emoji,
+U+E000 and NUL keys/values, BOM and CRLF/bare CR line endings, every syntax and runtime error
+with its position, invalid UTF-8 at several byte offsets, missing files, directories,
+standard input and CLI usage errors — comparing stdout, stderr and exit status. The Java
+build is warning-free under `javac -encoding UTF-8 -Xlint:all`, and the C build is
+warning-free under `-Wall -Wextra -Wpedantic` and clean under UBSan
+(`-fsanitize=undefined -fno-sanitize-recover=all`).
+
 ## Running anything
 
 Each day's `README.md` has the exact commands; the tools each language needs:
@@ -723,6 +866,11 @@ cd ../day-010-bst
 python3 -m bstops samples/sample.bst
 python3 -m bstops --variant avl --stats samples/sample.bst
 python3 -m unittest -v
+
+cd ../day-011-binary-heap
+python3 -m heapops samples/sample.heap
+python3 -m heapops --variant max --stats samples/sample.heap
+python3 -m unittest -v
 ```
 
 Python 3.9 or newer, standard library only.
@@ -769,6 +917,10 @@ make test                               # compiles and runs the test suite
 
 cd ../day-010-bst
 make run                                # runs samples/sample.bst
+make test                               # compiles and runs the test suite
+
+cd ../day-011-binary-heap
+make run                                # runs samples/sample.heap
 make test                               # compiles and runs the test suite
 ```
 
@@ -827,6 +979,11 @@ cd ../day-010-bst
 make                                    # builds ./bstops
 make test                               # builds and runs ./test_bstops
 make run                                # runs samples/sample.bst
+
+cd ../day-011-binary-heap
+make                                    # builds ./heapops
+make test                               # builds and runs ./test_heapops
+make run                                # runs samples/sample.heap
 ```
 
 A C11 compiler (`cc`, `gcc` or `clang`) and `make`. The code builds cleanly with

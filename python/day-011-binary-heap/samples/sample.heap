@@ -1,0 +1,42 @@
+# Day 011 — binary heap operation script (min or max)
+push 30 c
+push 10 a
+push 50 e
+push 20 b
+push 40 d
+push 20 B
+size
+empty
+peek
+contains 20
+contains 99
+dump
+pop
+pop
+size
+push 5 five
+delete 30
+delete 20
+delete 5
+size
+sort
+build 9=i 4=d 7=g 1=a 8=h 5=e 3=c
+size
+dump
+peek
+sort
+pop
+pop
+sort
+push 안녕 세상
+push 👋 반가워
+push 5 오
+peek
+sort
+delete 👋
+contains 👋
+sort
+clear
+size
+empty
+dump
