@@ -1,0 +1,55 @@
+# Day 012 — trie operation script
+insert app
+insert apple
+insert application
+insert apply
+insert apt
+insert 안녕
+insert 안녕하세요
+insert 👋
+size
+nodes
+height
+contains app
+contains ap
+contains apple
+contains missing
+startsWith app
+startsWith ap
+startsWith b
+count app
+count ap
+count a
+count z
+keys app
+keys a
+keys z
+longestPrefix application
+longestPrefix applet
+longestPrefix 안녕하세요!
+dump
+delete apple
+delete application
+delete apt
+count app
+keys app
+delete apply
+delete app
+nodes
+size
+keys a
+insert apple
+insert apple
+build cat car card care
+size
+keys ca
+count c
+height
+delete cat
+keys ca
+dump
+clear
+empty
+size
+nodes
+height

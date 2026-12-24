@@ -36,6 +36,8 @@ c/day-*/bstops
 c/day-*/test_bstops
 c/day-*/heapops
 c/day-*/test_heapops
+c/day-*/trieops
+c/day-*/test_trieops
 
 # Editors and OS
 .DS_Store

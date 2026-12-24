@@ -34,7 +34,8 @@ daily-projects/
 │   ├── day-008-deque/
 │   ├── day-009-hash-table/
 │   ├── day-010-bst/
-│   └── day-011-binary-heap/
+│   ├── day-011-binary-heap/
+│   └── day-012-trie/
 ├── java/
 │   ├── day-001-unit-converter/
 │   ├── day-002-text-statistics-analyzer/
@@ -46,7 +47,8 @@ daily-projects/
 │   ├── day-008-deque/
 │   ├── day-009-hash-table/
 │   ├── day-010-bst/
-│   └── day-011-binary-heap/
+│   ├── day-011-binary-heap/
+│   └── day-012-trie/
 ├── c/
 │   ├── day-001-unit-converter/
 │   ├── day-002-text-statistics-analyzer/
@@ -58,7 +60,8 @@ daily-projects/
 │   ├── day-008-deque/
 │   ├── day-009-hash-table/
 │   ├── day-010-bst/
-│   └── day-011-binary-heap/
+│   ├── day-011-binary-heap/
+│   └── day-012-trie/
 └── README.md
 ```
 
@@ -81,6 +84,7 @@ commands, and sample output.
 | 009 | 2026-12-21 | Hash table with two collision strategies | [✅](python/day-009-hash-table)        | [✅](java/day-009-hash-table)                  | [✅](c/day-009-hash-table)              |
 | 010 | 2026-12-22 | Binary search tree with plain and AVL variants | [✅](python/day-010-bst)        | [✅](java/day-010-bst)                  | [✅](c/day-010-bst)              |
 | 011 | 2026-12-23 | Binary heap / priority queue with min and max variants | [✅](python/day-011-binary-heap)        | [✅](java/day-011-binary-heap)                  | [✅](c/day-011-binary-heap)              |
+| 012 | 2026-12-24 | Character trie / prefix tree over Unicode code points | [✅](python/day-012-trie)        | [✅](java/day-012-trie)                  | [✅](c/day-012-trie)              |
 
 Legend: ✅ implemented, tested and documented · 🚧 in progress · — not started.
 
@@ -812,6 +816,114 @@ build is warning-free under `javac -encoding UTF-8 -Xlint:all`, and the C build 
 warning-free under `-Wall -Wextra -Wpedantic` and clean under UBSan
 (`-fsanitize=undefined -fno-sanitize-recover=all`).
 
+### Day 012 — Character trie / prefix tree over Unicode code points
+
+The same trie in three languages, built from scratch over **Unicode code points**: every
+node keeps its children in a **sorted dynamic array** of `(code_point, child)` edges — no
+hash map and no library tree — plus a word-end flag and a **subtree word count**, so the
+tree shape, traversal order and counters match across Python, Java and C. One operation
+script drives it — `insert W`, `contains W`, `startsWith P`, `count P`, `delete W`,
+`keys P`, `longestPrefix T`, `build W ...`, `size`, `nodes`, `height`, `empty`, `clear`,
+`dump` — with blank lines, whole-line `#` comments, `line N, column M` errors in code
+points, strict UTF-8 input (one leading BOM dropped, invalid bytes reported with their byte
+offset) and LF/CRLF/bare CR line endings. Inserting a word already stored counts
+`duplicates`; `delete W` clears the word and **prunes dead nodes bottom-up** (the first node
+on the path whose subtree count reaches zero has its whole subtree detached), counting
+`prunedNodes`; `keys P` lists matching words in code-point order as `[w1, w2]`;
+`longestPrefix T` prints the longest stored word that is a prefix of `T` (or a runtime
+error `no stored word is a prefix of 'T'.`); `build W ...` clears the trie and inserts its
+words in order, counting attempts like `insert`. The root always exists and counts as a
+node (`nodes == 1`, `height == 0` when empty); `dump` prints a pre-order tree view with
+`U+XXXX` labels, the character (C0 controls and DEL escaped as `\uXXXX`), `(words=N)` and a
+`terminal` marker. Keys are ordered by Unicode code point (Python `str` order, explicit
+code-point comparison in Java because UTF-16 order would put emoji below U+E000, decoded
+UTF-8 code points in C with lengths keeping embedded NUL distinct). `--stats` and `--json`
+report `size`, `peakSize`, `nodes`, `peakNodes`, `height`, `operations`, `inserts`,
+`duplicates`, `deletes`, `prunedNodes`, `lookups`, `builds`, `charsVisited` and `words`
+(all stored words in code-point order). Exit statuses are `0` success, `2` usage or script
+error (syntax, missing word, no prefix match; the script is parsed before it runs so a
+syntax error wins over an earlier runtime failure) and `3` unreadable script or invalid
+UTF-8.
+
+| Language | Entry point | Tests | Result |
+|----------|-------------|-------|--------|
+| Python 3.9+ | [`trieops/`](python/day-012-trie/trieops/cli.py) | `python3 -m unittest` | 145 tests pass |
+| Java 17+ | [`src/Main.java`](java/day-012-trie/src/Main.java) | `make test` | 139 checks pass |
+| C11 | [`main.c`](c/day-012-trie/main.c) | `make test` | 364 checks pass |
+
+All three print the same outputs, statistics, JSON and errors:
+
+```
+$ python3 -m trieops samples/sample.trie
+$ java -cp out Main samples/sample.trie
+$ ./trieops samples/sample.trie
+8
+21
+11
+true
+false
+true
+false
+true
+true
+false
+4
+5
+5
+0
+[app, apple, application, apply]
+[app, apple, application, apply, apt]
+[]
+application
+apple
+안녕하세요
+U+0061 a (words=5)
+  U+0070 p (words=5)
+    U+0070 p (words=4, terminal)
+      U+006C l (words=3)
+        U+0065 e (words=1, terminal)
+        ...
+U+1F44B 👋 (words=1, terminal)
+```
+
+```
+$ python3 -m trieops --stats samples/sample.trie
+$ java -cp out Main --stats samples/sample.trie
+$ ./trieops --stats samples/sample.trie
+size                  0
+peakSize              8
+nodes                 1
+peakNodes             21
+height                0
+operations            54
+inserts               14
+duplicates            1
+deletes               6
+prunedNodes           15
+lookups               23
+builds                1
+charsVisited          153
+words                 []
+```
+
+```
+$ printf 'insert cat\n  delete car\n' | python3 -m trieops
+$ printf 'insert cat\n  delete car\n' | java -cp out Main
+$ printf 'insert cat\n  delete car\n' | ./trieops
+Error: <stdin>: line 2, column 3: word 'car' not found.
+```
+
+That equality is checked with `cmp` across the three implementations on 307 cases — output,
+stats and JSON, insertion and duplicates, deletes and bottom-up pruning, `keys`/`count`/
+`startsWith`/`longestPrefix`, bulk `build`, stress scripts (200 words, 300-character chain,
+80-command churn, 60 Unicode words), Korean, emoji, U+E000 and NUL words and prefixes, BOM
+and CRLF/bare CR line endings, every syntax and runtime error with its position, invalid
+UTF-8 at several byte offsets, missing files, directories, standard input and CLI usage
+errors — comparing stdout, stderr and exit status. The Java build is warning-free under
+`javac -encoding UTF-8 -Xlint:all`, and the C build is warning-free under
+`-Wall -Wextra -Wpedantic` and clean under UBSan
+(`-fsanitize=undefined -fno-sanitize-recover=all`).
+
 ## Running anything
 
 Each day's `README.md` has the exact commands; the tools each language needs:
@@ -871,6 +983,11 @@ cd ../day-011-binary-heap
 python3 -m heapops samples/sample.heap
 python3 -m heapops --variant max --stats samples/sample.heap
 python3 -m unittest -v
+
+cd ../day-012-trie
+python3 -m trieops samples/sample.trie
+python3 -m trieops --stats samples/sample.trie
+python3 -m unittest -v
 ```
 
 Python 3.9 or newer, standard library only.
@@ -921,6 +1038,10 @@ make test                               # compiles and runs the test suite
 
 cd ../day-011-binary-heap
 make run                                # runs samples/sample.heap
+make test                               # compiles and runs the test suite
+
+cd ../day-012-trie
+make run                                # runs samples/sample.trie
 make test                               # compiles and runs the test suite
 ```
 
@@ -984,6 +1105,11 @@ cd ../day-011-binary-heap
 make                                    # builds ./heapops
 make test                               # builds and runs ./test_heapops
 make run                                # runs samples/sample.heap
+
+cd ../day-012-trie
+make                                    # builds ./trieops
+make test                               # builds and runs ./test_trieops
+make run                                # runs samples/sample.trie
 ```
 
 A C11 compiler (`cc`, `gcc` or `clang`) and `make`. The code builds cleanly with
