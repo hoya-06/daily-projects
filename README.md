@@ -35,7 +35,8 @@ daily-projects/
 │   ├── day-009-hash-table/
 │   ├── day-010-bst/
 │   ├── day-011-binary-heap/
-│   └── day-012-trie/
+│   ├── day-012-trie/
+│   └── day-013-graph/
 ├── java/
 │   ├── day-001-unit-converter/
 │   ├── day-002-text-statistics-analyzer/
@@ -48,7 +49,8 @@ daily-projects/
 │   ├── day-009-hash-table/
 │   ├── day-010-bst/
 │   ├── day-011-binary-heap/
-│   └── day-012-trie/
+│   ├── day-012-trie/
+│   └── day-013-graph/
 ├── c/
 │   ├── day-001-unit-converter/
 │   ├── day-002-text-statistics-analyzer/
@@ -61,7 +63,8 @@ daily-projects/
 │   ├── day-009-hash-table/
 │   ├── day-010-bst/
 │   ├── day-011-binary-heap/
-│   └── day-012-trie/
+│   ├── day-012-trie/
+│   └── day-013-graph/
 └── README.md
 ```
 
@@ -85,6 +88,7 @@ commands, and sample output.
 | 010 | 2026-12-22 | Binary search tree with plain and AVL variants | [✅](python/day-010-bst)        | [✅](java/day-010-bst)                  | [✅](c/day-010-bst)              |
 | 011 | 2026-12-23 | Binary heap / priority queue with min and max variants | [✅](python/day-011-binary-heap)        | [✅](java/day-011-binary-heap)                  | [✅](c/day-011-binary-heap)              |
 | 012 | 2026-12-24 | Character trie / prefix tree over Unicode code points | [✅](python/day-012-trie)        | [✅](java/day-012-trie)                  | [✅](c/day-012-trie)              |
+| 013 | 2026-12-25 | Weighted graph with sorted adjacency lists, BFS, DFS and Dijkstra | [✅](python/day-013-graph)        | [✅](java/day-013-graph)                  | [✅](c/day-013-graph)              |
 
 Legend: ✅ implemented, tested and documented · 🚧 in progress · — not started.
 
@@ -924,6 +928,89 @@ errors — comparing stdout, stderr and exit status. The Java build is warning-f
 `-Wall -Wextra -Wpedantic` and clean under UBSan
 (`-fsanitize=undefined -fno-sanitize-recover=all`).
 
+### Day 013 — Weighted graph with sorted adjacency lists, BFS, DFS and Dijkstra
+
+The same weighted graph in three languages, built from scratch with **sorted adjacency
+lists**: vertices live in a sorted array searched by binary search, each vertex keeps its
+outgoing edges in a sorted array searched by binary search (no hash map, no library graph),
+and every traversal walks edges in Unicode code-point order (Python `str`, explicit
+code-point comparison in Java via `KeyOrder.compare`, `memcmp` over UTF-8 bytes in C with
+explicit lengths keeping embedded NUL distinct). `--variant undirected|directed` (default
+`undirected`) selects a graph where `addEdge U V W` stores an edge at both endpoints and
+counts it once in `edges`, or a directed arc counted once. One operation script drives it —
+`addVertex V`, `addEdge U V W`, `removeEdge U V`, `hasEdge U V`, `neighbors V`, `degree V`,
+`vertices`, `edges`, `empty`, `clear`, `bfs START`, `dfs START`, `connected A B`,
+`components`, `distances START`, `shortestPath START END`, `dump` — with blank lines,
+whole-line `#` comments, `line N, column M` errors in code points, strict UTF-8 input (one
+leading BOM dropped, invalid bytes reported with their byte offset) and LF/CRLF/bare CR line
+endings. Weights are non-negative signed 64-bit integers validated by the parser (`0` to
+`9223372036854775807`, leading zeros allowed, negatives/overflow are syntax errors at the
+weight's column). `addVertex` rejects duplicates, `addEdge` auto-creates endpoints and
+replaces an existing weight, self-loops are rejected, `removeEdge` errors on a missing edge,
+and `neighbors`/`degree` error on a missing vertex. `bfs` prints `[a, b, c]`; `dfs` is
+iterative with an explicit stack pushing neighbours in reverse order; `connected A B` checks
+reachability (`A == B` is true); `components` prints `[[a, b], [c]]` — connected components,
+or **weakly connected** components for the directed variant. `distances START` runs
+**Dijkstra from scratch with a hand-written binary min-heap** (`(distance, vertex index)`
+ordered, lazy entries, stale pops skipped, strict improvements only so name-order
+tie-breaks are deterministic) and prints `[a=0, b=3, c=inf]`; `shortestPath START END` prints
+`[a, c, b, d, e, f] = 13` or the runtime error `no path from 'A' to 'B'.`; a sum above
+2^63 - 1 is the runtime error `distance overflow on edge 'U' -> 'V'.`. `dump` prints
+`name: [n(w), ...]` per vertex. `--stats` and `--json` report `variant`, `vertices`,
+`peakVertices`, `edges`, `peakEdges`, `operations`, `adds`, `removes`, `lookups`,
+`traversals`, `dijkstraRuns`, `relaxations`, `heapPushes`, `heapPops` and `vertexNames`.
+Exit statuses are `0` success, `2` usage or script error (the script is parsed before it
+runs so a syntax error wins over an earlier runtime failure) and `3` unreadable script or
+invalid UTF-8.
+
+| Language | Entry point | Tests | Result |
+|----------|-------------|-------|--------|
+| Python 3.9+ | [`graphops/`](python/day-013-graph/graphops/cli.py) | `python3 -m unittest` | 193 tests pass |
+| Java 17+ | [`src/Main.java`](java/day-013-graph/src/Main.java) | `make test` | 179 checks pass |
+| C11 | [`main.c`](c/day-013-graph/main.c) | `make test` | 420 checks pass |
+
+All three print the same outputs, statistics, JSON and errors:
+
+```
+$ python3 -m graphops --stats samples/sample.graph
+$ java -cp out Main --stats samples/sample.graph
+$ ./graphops --stats samples/sample.graph
+variant               undirected
+vertices              0
+peakVertices          11
+edges                 0
+peakEdges             12
+operations            52
+adds                  17
+removes               1
+lookups               15
+traversals            8
+dijkstraRuns          9
+relaxations           124
+heapPushes            58
+heapPops              58
+vertexNames           []
+```
+
+```
+$ printf 'addEdge a b 3\naddVertex z\nshortestPath a z\n' | python3 -m graphops
+$ printf 'addEdge a b 3\naddVertex z\nshortestPath a z\n' | java -cp out Main
+$ printf 'addEdge a b 3\naddVertex z\nshortestPath a z\n' | ./graphops
+Error: <stdin>: line 3, column 1: no path from 'a' to 'z'.
+```
+
+That equality is checked with `cmp` across the three implementations on 373 cases — output,
+stats and JSON, both variants, BFS/DFS/connected/components, Dijkstra distances and paths,
+zero weights, disconnected graphs, overflow, name-order tie-breaking, weight updates and
+removals, stress scripts (150 vertices / 440 edges / 655 commands, a 600-vertex chain,
+300-operation churn, 60 Unicode vertices), Korean, emoji, U+E000 and NUL vertex names, BOM
+and CRLF/bare CR line endings, every syntax and runtime error with its position, invalid
+UTF-8 at several byte offsets, missing files, directories, standard input and CLI usage
+errors — comparing stdout, stderr and exit status. The Java build is warning-free under
+`javac -encoding UTF-8 -Xlint:all`, and the C build is warning-free under
+`-Wall -Wextra -Wpedantic` and clean under UBSan
+(`-fsanitize=undefined -fno-sanitize-recover=all`).
+
 ## Running anything
 
 Each day's `README.md` has the exact commands; the tools each language needs:
@@ -988,6 +1075,11 @@ cd ../day-012-trie
 python3 -m trieops samples/sample.trie
 python3 -m trieops --stats samples/sample.trie
 python3 -m unittest -v
+
+cd ../day-013-graph
+python3 -m graphops samples/sample.graph
+python3 -m graphops --variant directed --stats samples/sample.graph
+python3 -m unittest -v
 ```
 
 Python 3.9 or newer, standard library only.
@@ -1042,6 +1134,10 @@ make test                               # compiles and runs the test suite
 
 cd ../day-012-trie
 make run                                # runs samples/sample.trie
+make test                               # compiles and runs the test suite
+
+cd ../day-013-graph
+make run                                # runs samples/sample.graph
 make test                               # compiles and runs the test suite
 ```
 
@@ -1110,6 +1206,11 @@ cd ../day-012-trie
 make                                    # builds ./trieops
 make test                               # builds and runs ./test_trieops
 make run                                # runs samples/sample.trie
+
+cd ../day-013-graph
+make                                    # builds ./graphops
+make test                               # builds and runs ./test_graphops
+make run                                # runs samples/sample.graph
 ```
 
 A C11 compiler (`cc`, `gcc` or `clang`) and `make`. The code builds cleanly with

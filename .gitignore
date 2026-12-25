@@ -38,6 +38,8 @@ c/day-*/heapops
 c/day-*/test_heapops
 c/day-*/trieops
 c/day-*/test_trieops
+c/day-*/graphops
+c/day-*/test_graphops
 
 # Editors and OS
 .DS_Store

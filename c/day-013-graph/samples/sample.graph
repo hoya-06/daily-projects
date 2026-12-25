@@ -1,0 +1,53 @@
+# Day 013 — weighted graph operation script
+addVertex a
+addEdge a b 4
+addEdge a c 1
+addEdge b c 2
+addEdge b d 5
+addEdge c d 8
+addEdge c e 10
+addEdge d e 2
+addEdge d f 6
+addEdge e f 3
+addEdge a d 0
+vertices
+edges
+hasEdge a b
+hasEdge b a
+hasEdge a z
+neighbors a
+neighbors c
+neighbors f
+degree a
+degree f
+bfs a
+dfs a
+connected a f
+connected f a
+components
+distances a
+shortestPath a f
+shortestPath a a
+shortestPath b f
+dump
+removeEdge a d
+hasEdge a d
+shortestPath a f
+addEdge b c 9
+neighbors b
+distances a
+addVertex zz
+addVertex zz2
+addEdge zz zz2 7
+connected a zz2
+components
+distances zz
+shortestPath zz zz2
+addEdge 안녕 👋 5
+addEdge 안녕 가 2
+bfs 안녕
+shortestPath 안녕 👋
+clear
+empty
+vertices
+edges
