@@ -40,6 +40,8 @@ c/day-*/trieops
 c/day-*/test_trieops
 c/day-*/graphops
 c/day-*/test_graphops
+c/day-*/dsuops
+c/day-*/test_dsuops
 
 # Editors and OS
 .DS_Store

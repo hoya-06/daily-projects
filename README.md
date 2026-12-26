@@ -36,7 +36,8 @@ daily-projects/
 │   ├── day-010-bst/
 │   ├── day-011-binary-heap/
 │   ├── day-012-trie/
-│   └── day-013-graph/
+│   ├── day-013-graph/
+│   └── day-014-dsu-kruskal/
 ├── java/
 │   ├── day-001-unit-converter/
 │   ├── day-002-text-statistics-analyzer/
@@ -50,7 +51,8 @@ daily-projects/
 │   ├── day-010-bst/
 │   ├── day-011-binary-heap/
 │   ├── day-012-trie/
-│   └── day-013-graph/
+│   ├── day-013-graph/
+│   └── day-014-dsu-kruskal/
 ├── c/
 │   ├── day-001-unit-converter/
 │   ├── day-002-text-statistics-analyzer/
@@ -64,7 +66,8 @@ daily-projects/
 │   ├── day-010-bst/
 │   ├── day-011-binary-heap/
 │   ├── day-012-trie/
-│   └── day-013-graph/
+│   ├── day-013-graph/
+│   └── day-014-dsu-kruskal/
 └── README.md
 ```
 
@@ -89,6 +92,7 @@ commands, and sample output.
 | 011 | 2026-12-23 | Binary heap / priority queue with min and max variants | [✅](python/day-011-binary-heap)        | [✅](java/day-011-binary-heap)                  | [✅](c/day-011-binary-heap)              |
 | 012 | 2026-12-24 | Character trie / prefix tree over Unicode code points | [✅](python/day-012-trie)        | [✅](java/day-012-trie)                  | [✅](c/day-012-trie)              |
 | 013 | 2026-12-25 | Weighted graph with sorted adjacency lists, BFS, DFS and Dijkstra | [✅](python/day-013-graph)        | [✅](java/day-013-graph)                  | [✅](c/day-013-graph)              |
+| 014 | 2026-12-26 | Disjoint set union (union-find) and Kruskal MST | [✅](python/day-014-dsu-kruskal)        | [✅](java/day-014-dsu-kruskal)                  | [✅](c/day-014-dsu-kruskal)              |
 
 Legend: ✅ implemented, tested and documented · 🚧 in progress · — not started.
 
@@ -1011,6 +1015,99 @@ errors — comparing stdout, stderr and exit status. The Java build is warning-f
 `-Wall -Wextra -Wpedantic` and clean under UBSan
 (`-fsanitize=undefined -fno-sanitize-recover=all`).
 
+### Day 014 — Disjoint set union (union-find) and Kruskal minimum spanning tree
+
+The same disjoint set union and Kruskal minimum spanning tree in three languages, built from
+scratch on two integer arrays indexed by **vertex index** (the insertion position in the
+vertex array): `parent[i]` and `size[i]` (or `sizes[i]`). **Find** is iterative with **full
+path compression** (walk up to the root counting parent hops, then re-link every visited
+node to the root counting each re-linked pointer); **union** is **union by size**, and on
+equal sizes the root with the **smaller vertex index** stays root, so the forest shape and
+every counter are deterministic across the three languages. One operation script drives it —
+`add V`, `union A B`, `find A`, `same A B`, `size A`, `components`, `edge U V W`, `mst`,
+`dump`, `clear` — with blank lines, whole-line `#` comments, `line N, column M` errors in
+code points, strict UTF-8 input (one leading BOM dropped, invalid bytes reported with their
+byte offset) and LF/CRLF/bare CR line endings. `add` adds a singleton (`vertex 'V' already
+exists.` on a duplicate); `union`, `find`, `same`, `size` and `edge` require their vertices to
+exist (`vertex 'V' does not exist.`, first argument checked first); `union` inside one set is
+counted in `noops`, not `unions`; `components` prints `[[a, b], [c]]` with members in
+code-point order and components ordered by their smallest member, calling the counted find
+once per vertex; `dump` is a read-only view of the arrays in vertex-index order
+(`name: parent=P, size=S, root=R`, no compression and no counting). `edge U V W` rejects
+self-loops (`self-loop on 'U' is not allowed.`), accepts non-negative int64 weights validated
+by the parser (`0` to `9223372036854775807`), stores the edge normalised to code-point order
+(`u-v(w)`), and keeps parallel edges in insertion order. **`mst`** copies the recorded edges
+and sorts them with a **hand-written stable bottom-up iterative merge sort** keyed by
+`(weight, min(u, v), max(u, v))` (no library sort), then runs Kruskal over the sorted copy
+with a **fresh** DSU so the interactive state and its find counters never move: cycle-closing
+edges are skipped, accepted edges are printed in accepted order as `[a-b(1), b-c(2)] = 3`,
+and a forest that does not span every vertex appends ` (disconnected: K components)`. The
+total weight is added with checked 64-bit arithmetic (`total weight overflow on edge 'u-v'.`
+above 2^63 - 1). `clear` drops vertices, edges, DSU state and `lastMstWeight` while keeping
+the cumulative counters. `--stats` and `--json` report `vertices`, `peakVertices`, `edges`,
+`componentCount`, `operations`, `adds`, `unions`, `noops`, `finds`, `findSteps`,
+`pathCompressions`, `mstRuns`, `sorts`, `comparisons`, `edgesExamined`, `edgesAccepted` and
+`lastMstWeight` (`-` / `null` before the first `mst` and after `clear`). Exit statuses are
+`0` success, `2` usage or script error (the script is parsed before it runs so a syntax error
+wins over an earlier runtime failure) and `3` unreadable script or invalid UTF-8.
+
+| Language | Entry point | Tests | Result |
+|----------|-------------|-------|--------|
+| Python 3.9+ | [`dsuops/`](python/day-014-dsu-kruskal/dsuops/cli.py) | `python3 -m unittest` | 165 tests pass |
+| Java 17+ | [`src/Main.java`](java/day-014-dsu-kruskal/src/Main.java) | `make test` | 138 checks pass |
+| C11 | [`main.c`](c/day-014-dsu-kruskal/main.c) | `make test` | 465 checks pass |
+
+All three print the same outputs, statistics, JSON and errors:
+
+```
+$ python3 -m dsuops --stats samples/sample.dsu
+$ java -cp out Main --stats samples/sample.dsu
+$ ./dsuops --stats samples/sample.dsu
+vertices              3
+peakVertices          8
+edges                 2
+componentCount        1
+operations            56
+adds                  13
+unions                6
+noops                 1
+finds                 43
+findSteps             17
+pathCompressions      1
+mstRuns               4
+sorts                 4
+comparisons           66
+edgesExamined         32
+edgesAccepted         18
+lastMstWeight         7
+```
+
+```
+$ printf 'add a\nadd b\nunion a b\nedge a b 3\nmst\n' | python3 -m dsuops
+$ printf 'add a\nadd b\nunion a b\nedge a b 3\nmst\n' | java -cp out Main
+$ printf 'add a\nadd b\nunion a b\nedge a b 3\nmst\n' | ./dsuops
+[a-b(3)] = 3
+```
+
+```
+$ printf 'add 가\nadd 가\n' | python3 -m dsuops
+$ printf 'add 가\nadd 가\n' | java -cp out Main
+$ printf 'add 가\nadd 가\n' | ./dsuops
+Error: <stdin>: line 2, column 1: vertex '가' already exists.
+```
+
+That equality is checked with `cmp` across the three implementations on 499 cases — output,
+stats and JSON, every operation, union-by-size and index tie-breaks, path compression,
+connected and disconnected forests, zero and maximum weights, overflow, parallel edges,
+stress scripts (600-vertex chain and union chain, a 200-vertex / 600-edge random graph, a
+128-vertex path-compression stress, 60-vertex multi-weight graphs), Korean, emoji, U+E000 and
+NUL vertex names, BOM and CRLF/bare CR line endings, every syntax and runtime error with its
+position, invalid UTF-8 at several byte offsets, missing files, directories, special file
+names, standard input and CLI usage errors — comparing stdout, stderr and exit status. The
+Java build is warning-free under `javac -encoding UTF-8 -Xlint:all`, and the C build is
+warning-free under `-Wall -Wextra -Wpedantic` and clean under UBSan
+(`-fsanitize=undefined -fno-sanitize-recover=all`) on every case.
+
 ## Running anything
 
 Each day's `README.md` has the exact commands; the tools each language needs:
@@ -1080,6 +1177,11 @@ cd ../day-013-graph
 python3 -m graphops samples/sample.graph
 python3 -m graphops --variant directed --stats samples/sample.graph
 python3 -m unittest -v
+
+cd ../day-014-dsu-kruskal
+python3 -m dsuops samples/sample.dsu
+python3 -m dsuops --stats samples/sample.dsu
+python3 -m unittest -v
 ```
 
 Python 3.9 or newer, standard library only.
@@ -1138,6 +1240,10 @@ make test                               # compiles and runs the test suite
 
 cd ../day-013-graph
 make run                                # runs samples/sample.graph
+make test                               # compiles and runs the test suite
+
+cd ../day-014-dsu-kruskal
+make run                                # runs samples/sample.dsu
 make test                               # compiles and runs the test suite
 ```
 
@@ -1211,6 +1317,11 @@ cd ../day-013-graph
 make                                    # builds ./graphops
 make test                               # builds and runs ./test_graphops
 make run                                # runs samples/sample.graph
+
+cd ../day-014-dsu-kruskal
+make                                    # builds ./dsuops
+make test                               # builds and runs ./test_dsuops
+make run                                # runs samples/sample.dsu
 ```
 
 A C11 compiler (`cc`, `gcc` or `clang`) and `make`. The code builds cleanly with

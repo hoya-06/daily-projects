@@ -1,0 +1,60 @@
+# Day 014 — disjoint set union and Kruskal MST operation script
+add a
+add b
+add c
+add d
+add e
+add f
+find a
+union a b
+union b c
+same a c
+same a d
+find c
+size a
+components
+union d e
+union a d
+components
+size e
+dump
+union b c
+size a
+# Weighted edges for Kruskal: two triangles joined by an edge, plus a shortcut
+edge a b 4
+edge a c 1
+edge b c 2
+edge b d 5
+edge c d 8
+edge d e 2
+edge d f 6
+edge e f 3
+edge a d 0
+mst
+# Adding a parallel edge with a smaller weight changes the chosen tree
+edge a b 1
+mst
+# Disconnected graph: spanning forest
+add g
+add h
+edge g h 7
+mst
+find f
+dump
+clear
+components
+add a
+add b
+same a b
+clear
+add 안녕
+add 👋
+add 가
+union 안녕 👋
+union 👋 가
+components
+size 안녕
+find 가
+edge 안녕 가 5
+edge 👋 가 2
+mst
