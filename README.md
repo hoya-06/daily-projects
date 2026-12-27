@@ -37,7 +37,8 @@ daily-projects/
 │   ├── day-011-binary-heap/
 │   ├── day-012-trie/
 │   ├── day-013-graph/
-│   └── day-014-dsu-kruskal/
+│   ├── day-014-dsu-kruskal/
+│   └── day-015-dag-critical-path/
 ├── java/
 │   ├── day-001-unit-converter/
 │   ├── day-002-text-statistics-analyzer/
@@ -52,7 +53,8 @@ daily-projects/
 │   ├── day-011-binary-heap/
 │   ├── day-012-trie/
 │   ├── day-013-graph/
-│   └── day-014-dsu-kruskal/
+│   ├── day-014-dsu-kruskal/
+│   └── day-015-dag-critical-path/
 ├── c/
 │   ├── day-001-unit-converter/
 │   ├── day-002-text-statistics-analyzer/
@@ -67,7 +69,8 @@ daily-projects/
 │   ├── day-011-binary-heap/
 │   ├── day-012-trie/
 │   ├── day-013-graph/
-│   └── day-014-dsu-kruskal/
+│   ├── day-014-dsu-kruskal/
+│   └── day-015-dag-critical-path/
 └── README.md
 ```
 
@@ -93,6 +96,7 @@ commands, and sample output.
 | 012 | 2026-12-24 | Character trie / prefix tree over Unicode code points | [✅](python/day-012-trie)        | [✅](java/day-012-trie)                  | [✅](c/day-012-trie)              |
 | 013 | 2026-12-25 | Weighted graph with sorted adjacency lists, BFS, DFS and Dijkstra | [✅](python/day-013-graph)        | [✅](java/day-013-graph)                  | [✅](c/day-013-graph)              |
 | 014 | 2026-12-26 | Disjoint set union (union-find) and Kruskal MST | [✅](python/day-014-dsu-kruskal)        | [✅](java/day-014-dsu-kruskal)                  | [✅](c/day-014-dsu-kruskal)              |
+| 015 | 2026-12-27 | DAG topological ordering with Kahn's algorithm and critical path | [✅](python/day-015-dag-critical-path)        | [✅](java/day-015-dag-critical-path)                  | [✅](c/day-015-dag-critical-path)              |
 
 Legend: ✅ implemented, tested and documented · 🚧 in progress · — not started.
 
@@ -1108,6 +1112,99 @@ Java build is warning-free under `javac -encoding UTF-8 -Xlint:all`, and the C b
 warning-free under `-Wall -Wextra -Wpedantic` and clean under UBSan
 (`-fsanitize=undefined -fno-sanitize-recover=all`) on every case.
 
+### Day 015 — DAG topological ordering with Kahn's algorithm and critical path
+
+The same directed weighted graph (a DAG model) with topological ordering and critical path
+in three languages, built from scratch on a **sorted vertex array** (binary search by name;
+a vertex's index is its rank in Unicode code-point order) with **adjacency lists in
+insertion order** — no library heap, sort, hash map or graph. One operation script drives it
+— `addVertex V`, `addEdge U V W`, `vertices`, `edges`, `empty`, `toposort`, `schedule`,
+`criticalPath`, `dump`, `clear` — with blank lines, whole-line `#` comments, `line N,
+column M` errors in code points, strict UTF-8 input (one leading BOM dropped, invalid bytes
+reported with their byte offset) and LF/CRLF/bare CR line endings. `addVertex` adds an
+isolated vertex (`vertex 'V' already exists.` on a duplicate); `addEdge` requires both
+endpoints to exist (the first checked first: `vertex 'U' does not exist.`), rejects
+self-loops (`self-loop on 'U' is not allowed.`), accepts non-negative int64 weights validated
+by the parser (`0` to `9223372036854775807`) and **keeps parallel edges** in insertion
+order, each counted in the target's in-degree. **`toposort`** runs **Kahn's algorithm** with
+a **hand-written array-backed binary min-heap** of vertex indices, so at every step the
+**code-point-smallest ready vertex** is emitted; heap pushes, pops and comparisons are
+counted, and when fewer than `|V|` vertices are emitted the run fails with
+`cycle detected: [u, v, ...].` listing the vertices still holding an in-degree above zero
+(including downstream vertices) in code-point order. **`schedule`** and **`criticalPath`**
+add a **forward pass** (`earliest[v] = max(0, max_{u->v}(earliest[u] + w))`, checked 64-bit
+addition with `earliest time overflow on edge 'U' -> 'V'.`), a **backward pass**
+(`latest[u] = min(totalDuration, min_{u->v}(latest[v] - w))`, `slack = latest - earliest`)
+and report the project duration as `lastDuration`; `schedule` prints one line per vertex in
+topological order (`name: earliest=E, latest=L, slack=S`), and **`criticalPath`** prints the
+**lexicographically smallest** (by Unicode code point) critical path `[a, b, c] = D`, found
+by walking from the smallest critical source along the smallest critical successor (an arc
+whose endpoints both have slack 0 and where `earliest[U] + w == earliest[V]`). `clear` drops
+vertices, edges and the last-run results while keeping the cumulative counters. `--stats`
+and `--json` report `vertices`, `peakVertices`, `edges`, `peakEdges`, `operations`, `adds`,
+`topoRuns`, `scheduleRuns`, `criticalRuns`, `heapPushes`, `heapPops`, `comparisons`,
+`edgesExamined`, `lastDuration`, `lastOrder` and `lastCriticalPath` (`-` / `null` before the
+first run that produces them and after `clear`, `[]` for an empty graph). Exit statuses are
+`0` success, `2` usage or script error (the script is parsed before it runs so a syntax error
+wins over an earlier runtime failure) and `3` unreadable script or invalid UTF-8.
+
+| Language | Entry point | Tests | Result |
+|----------|-------------|-------|--------|
+| Python 3.9+ | [`dagops/`](python/day-015-dag-critical-path/dagops/cli.py) | `python3 -m unittest` | 149 tests pass |
+| Java 17+ | [`src/Main.java`](java/day-015-dag-critical-path/src/Main.java) | `make test` | 130 checks pass |
+| C11 | [`main.c`](c/day-015-dag-critical-path/main.c) | `make test` | 620 checks pass |
+
+All three print the same outputs, statistics, JSON and errors:
+
+```
+$ python3 -m dagops --stats samples/sample.dag
+$ java -cp out Main --stats samples/sample.dag
+$ ./dagops --stats samples/sample.dag
+vertices              1
+peakVertices          8
+edges                 0
+peakEdges             10
+operations            42
+adds                  19
+topoRuns              4
+scheduleRuns          4
+criticalRuns          4
+heapPushes            69
+heapPops              69
+comparisons           48
+edgesExamined         290
+lastDuration          0
+lastOrder             [solo]
+lastCriticalPath      [solo]
+```
+
+```
+$ printf 'addVertex a\naddVertex b\naddVertex c\naddEdge a b 3\naddEdge b c 4\naddEdge a c 10\ncriticalPath\n' | python3 -m dagops
+$ printf 'addVertex a\naddVertex b\naddVertex c\naddEdge a b 3\naddEdge b c 4\naddEdge a c 10\ncriticalPath\n' | java -cp out Main
+$ printf 'addVertex a\naddVertex b\naddVertex c\naddEdge a b 3\naddEdge b c 4\naddEdge a c 10\ncriticalPath\n' | ./dagops
+[a, c] = 10
+```
+
+```
+$ printf 'addVertex a\naddVertex b\naddEdge a b 1\naddEdge b a 1\ntoposort\n' | python3 -m dagops
+$ printf 'addVertex a\naddVertex b\naddEdge a b 1\naddEdge b a 1\ntoposort\n' | java -cp out Main
+$ printf 'addVertex a\naddVertex b\naddEdge a b 1\naddEdge b a 1\ntoposort\n' | ./dagops
+Error: <stdin>: line 5, column 1: cycle detected: [a, b].
+```
+
+That equality is checked with `cmp` across the three implementations on 499 cases — output,
+stats and JSON, every operation, diamonds, chains, disconnected graphs, empty and
+single-vertex graphs, zero weights, parallel edges, ready tie-breaks, cycles of several
+shapes, maximum weights and overflow, stress scripts (300-vertex chain, 200-vertex /
+600-edge random DAG, 150 ready vertices, 16-vertex complete tie DAG, 120-vertex cycle,
+80 Unicode vertices), Korean, emoji, U+E000 and NUL vertex names, BOM and CRLF/bare CR line
+endings, every syntax and runtime error with its position, invalid UTF-8 at several byte
+offsets, missing files, directories, special file names, standard input and CLI usage
+errors — comparing stdout, stderr and exit status. The Java build is warning-free under
+`javac -encoding UTF-8 -Xlint:all`, and the C build is warning-free under
+`-Wall -Wextra -Wpedantic` and clean under UBSan (`-fsanitize=undefined
+-fno-sanitize-recover=all`) on every case.
+
 ## Running anything
 
 Each day's `README.md` has the exact commands; the tools each language needs:
@@ -1182,6 +1279,11 @@ cd ../day-014-dsu-kruskal
 python3 -m dsuops samples/sample.dsu
 python3 -m dsuops --stats samples/sample.dsu
 python3 -m unittest -v
+
+cd ../day-015-dag-critical-path
+python3 -m dagops samples/sample.dag
+python3 -m dagops --stats samples/sample.dag
+python3 -m unittest -v
 ```
 
 Python 3.9 or newer, standard library only.
@@ -1244,6 +1346,10 @@ make test                               # compiles and runs the test suite
 
 cd ../day-014-dsu-kruskal
 make run                                # runs samples/sample.dsu
+make test                               # compiles and runs the test suite
+
+cd ../day-015-dag-critical-path
+make run                                # runs samples/sample.dag
 make test                               # compiles and runs the test suite
 ```
 
@@ -1322,6 +1428,11 @@ cd ../day-014-dsu-kruskal
 make                                    # builds ./dsuops
 make test                               # builds and runs ./test_dsuops
 make run                                # runs samples/sample.dsu
+
+cd ../day-015-dag-critical-path
+make                                    # builds ./dagops
+make test                               # builds and runs ./test_dagops
+make run                                # runs samples/sample.dag
 ```
 
 A C11 compiler (`cc`, `gcc` or `clang`) and `make`. The code builds cleanly with

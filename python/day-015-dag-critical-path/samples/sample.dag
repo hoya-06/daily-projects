@@ -1,0 +1,45 @@
+# Day 015 — DAG topological ordering and critical path operation script
+addVertex plan
+addVertex design
+addVertex backend
+addVertex frontend
+addVertex docs
+addVertex test
+addVertex launch
+vertices
+edges
+empty
+addEdge plan design 3
+addEdge design backend 5
+addEdge design frontend 4
+addEdge design docs 2
+addEdge backend test 4
+addEdge frontend test 3
+addEdge docs test 1
+addEdge test launch 2
+vertices
+edges
+toposort
+schedule
+criticalPath
+dump
+# Parallel edges to the same successor are all kept and all counted
+addEdge design backend 2
+edges
+toposort
+schedule
+criticalPath
+# A zero-weight edge from a source that is not on the critical path
+addVertex wait
+addEdge wait launch 0
+toposort
+schedule
+criticalPath
+dump
+clear
+empty
+addVertex solo
+toposort
+schedule
+criticalPath
+vertices
