@@ -38,7 +38,8 @@ daily-projects/
 │   ├── day-012-trie/
 │   ├── day-013-graph/
 │   ├── day-014-dsu-kruskal/
-│   └── day-015-dag-critical-path/
+│   ├── day-015-dag-critical-path/
+│   └── day-016-knapsack-dp/
 ├── java/
 │   ├── day-001-unit-converter/
 │   ├── day-002-text-statistics-analyzer/
@@ -54,7 +55,8 @@ daily-projects/
 │   ├── day-012-trie/
 │   ├── day-013-graph/
 │   ├── day-014-dsu-kruskal/
-│   └── day-015-dag-critical-path/
+│   ├── day-015-dag-critical-path/
+│   └── day-016-knapsack-dp/
 ├── c/
 │   ├── day-001-unit-converter/
 │   ├── day-002-text-statistics-analyzer/
@@ -70,7 +72,8 @@ daily-projects/
 │   ├── day-012-trie/
 │   ├── day-013-graph/
 │   ├── day-014-dsu-kruskal/
-│   └── day-015-dag-critical-path/
+│   ├── day-015-dag-critical-path/
+│   └── day-016-knapsack-dp/
 └── README.md
 ```
 
@@ -97,6 +100,7 @@ commands, and sample output.
 | 013 | 2026-12-25 | Weighted graph with sorted adjacency lists, BFS, DFS and Dijkstra | [✅](python/day-013-graph)        | [✅](java/day-013-graph)                  | [✅](c/day-013-graph)              |
 | 014 | 2026-12-26 | Disjoint set union (union-find) and Kruskal MST | [✅](python/day-014-dsu-kruskal)        | [✅](java/day-014-dsu-kruskal)                  | [✅](c/day-014-dsu-kruskal)              |
 | 015 | 2026-12-27 | DAG topological ordering with Kahn's algorithm and critical path | [✅](python/day-015-dag-critical-path)        | [✅](java/day-015-dag-critical-path)                  | [✅](c/day-015-dag-critical-path)              |
+| 016 | 2026-12-28 | 0/1 knapsack dynamic programming solver with full 2-D DP table | [✅](python/day-016-knapsack-dp)        | [✅](java/day-016-knapsack-dp)                  | [✅](c/day-016-knapsack-dp)              |
 
 Legend: ✅ implemented, tested and documented · 🚧 in progress · — not started.
 
@@ -1205,6 +1209,97 @@ errors — comparing stdout, stderr and exit status. The Java build is warning-f
 `-Wall -Wextra -Wpedantic` and clean under UBSan (`-fsanitize=undefined
 -fno-sanitize-recover=all`) on every case.
 
+### Day 016 — 0/1 knapsack dynamic programming solver with full 2-D DP table
+
+The same 0/1 knapsack solver in three languages, with a **full bottom-up 2-D DP table
+built from scratch** on a **sorted item array** (binary search by name; an item's index is
+its rank in Unicode code-point order) — no library sort, hash map or solver. One operation
+script drives it — `add NAME WEIGHT VALUE`, `remove NAME`, `solve CAPACITY`,
+`table CAPACITY`, `items`, `size`, `empty`, `dump`, `clear` — with blank lines, whole-line
+`#` comments, `line N, column M` errors in code points, strict UTF-8 input (one leading BOM
+dropped, invalid bytes reported with their byte offset) and LF/CRLF/bare CR line endings.
+`add` inserts an item in code-point order (`item 'NAME' already exists.` on a duplicate;
+weights and values are non-negative int64 integers validated by the parser, `0` to
+`9223372036854775807`); `remove` closes the gap (`item 'NAME' does not exist.`); `items`
+prints `[name(w=W, v=V), ...]`, `dump` prints `1: name (w=W, v=V)` per item. **`solve`**
+builds the whole table `dp[i][c]` for `0 <= i <= n`, `0 <= c <= W` explicitly in memory
+(bottom-up rows, no recursion, no memoization) with **checked 64-bit addition** during the
+transitions (`value overflow on item 'NAME' at capacity C.`) and a **4,000,000-cell cap**
+(`DP table needs R x C = N cells, exceeding the 4000000-cell limit.`, capacity itself is
+limited to `1000000` at parse time), then backtracks from `(n, W)` with a deterministic
+**prefer-skip** tie-break — an item is taken only when it strictly raises the optimum over
+the items before it — printing `[a, c] = V (weight=U/CAPACITY)` with chosen names in
+code-point order (`[] = 0 (weight=0/CAPACITY)` for an empty subset). **`table`** runs the
+same solve (it counts as a solve and updates the last fields) and prints the compact DP
+table rows `0: 0 0 ...` and `i(NAME): dp[i][0] ... dp[i][W]`, limited to 2000 cells
+(`table output is limited to 2000 cells (this table needs N).`). `clear` drops items and
+the last-solve results while keeping the cumulative counters. `--stats` and `--json` report
+`items`, `peakItems`, `operations`, `adds`, `removes`, `solves`, `dpCells`, `transitions`,
+`comparisons`, `lastCapacity`, `lastValue`, `lastWeight` and `lastChosen` (`-` / `null`
+before the first completed solve and after `clear`, `[]` for an empty subset). Exit statuses
+are `0` success, `2` usage or script error (the script is parsed before it runs so a syntax
+error wins over an earlier runtime failure) and `3` unreadable script or invalid UTF-8.
+
+| Language | Entry point | Tests | Result |
+|----------|-------------|-------|--------|
+| Python 3.9+ | [`knapops/`](python/day-016-knapsack-dp/knapops/cli.py) | `python3 -m unittest` | 132 tests pass |
+| Java 17+ | [`src/Main.java`](java/day-016-knapsack-dp/src/Main.java) | `make test` | 105 checks pass |
+| C11 | [`main.c`](c/day-016-knapsack-dp/main.c) | `make test` | 489 checks pass |
+
+All three print the same outputs, statistics, JSON and errors:
+
+```
+$ python3 -m knapops --stats samples/sample.knap
+$ java -cp out Main --stats samples/sample.knap
+$ ./knapops --stats samples/sample.knap
+items                 0
+peakItems             8
+operations            26
+adds                  8
+removes               1
+solves                7
+dpCells               307
+transitions           263
+comparisons           171
+lastCapacity          -
+lastValue             -
+lastWeight            -
+lastChosen            -
+```
+
+```
+$ printf 'add apple 2 3\nadd banana 3 4\nadd cherry 4 5\nsolve 6\ntable 3\n' | python3 -m knapops
+$ printf 'add apple 2 3\nadd banana 3 4\nadd cherry 4 5\nsolve 6\ntable 3\n' | java -cp out Main
+$ printf 'add apple 2 3\nadd banana 3 4\nadd cherry 4 5\nsolve 6\ntable 3\n' | ./knapops
+[apple, cherry] = 8 (weight=6/6)
+0: 0 0 0 0
+1(apple): 0 0 3 3
+2(banana): 0 0 3 4
+3(cherry): 0 0 3 4
+```
+
+```
+$ printf 'add a 1 9223372036854775807\nadd b 1 1\nsolve 2\n' | python3 -m knapops
+$ printf 'add a 1 9223372036854775807\nadd b 1 1\nsolve 2\n' | java -cp out Main
+$ printf 'add a 1 9223372036854775807\nadd b 1 1\nsolve 2\n' | ./knapops
+Error: <stdin>: line 3, column 1: value overflow on item 'b' at capacity 2.
+```
+
+That equality is checked with `cmp` across the three implementations on 440 cases — output,
+stats and JSON, ties (identical items, pair vs single, zero-value items), zero-weight,
+zero-value and zero-capacity items, heavy items, maximum values and overflow (solve, table,
+zero-weight, heavy-item and Unicode-name cases), the 4,000,000-cell cap and its exact
+boundary, the 2000-cell printed-table limit and its exact boundary, clear and churn,
+stress scripts (120 items, capacity 50000, 25-round churn, dense ties, Unicode items,
+big values, near-limit tables, 100 items / capacity 2000), Korean, emoji, U+E000 and NUL
+item names, BOM and CRLF/bare CR line endings, every syntax and runtime error with its
+position, invalid UTF-8 at several byte offsets, missing files, directories, special file
+names, standard input and CLI usage errors — comparing stdout, stderr and exit status. The
+three implementations also agree with an independent brute-force reference on random
+instances. The Java build is warning-free under `javac -encoding UTF-8 -Xlint:all`, and the
+C build is warning-free under `-Wall -Wextra -Wpedantic` and clean under UBSan
+(`-fsanitize=undefined -fno-sanitize-recover=all`) on every case.
+
 ## Running anything
 
 Each day's `README.md` has the exact commands; the tools each language needs:
@@ -1284,6 +1379,11 @@ cd ../day-015-dag-critical-path
 python3 -m dagops samples/sample.dag
 python3 -m dagops --stats samples/sample.dag
 python3 -m unittest -v
+
+cd ../day-016-knapsack-dp
+python3 -m knapops samples/sample.knap
+python3 -m knapops --stats samples/sample.knap
+python3 -m unittest -v
 ```
 
 Python 3.9 or newer, standard library only.
@@ -1350,6 +1450,10 @@ make test                               # compiles and runs the test suite
 
 cd ../day-015-dag-critical-path
 make run                                # runs samples/sample.dag
+make test                               # compiles and runs the test suite
+
+cd ../day-016-knapsack-dp
+make run                                # runs samples/sample.knap
 make test                               # compiles and runs the test suite
 ```
 
@@ -1433,6 +1537,11 @@ cd ../day-015-dag-critical-path
 make                                    # builds ./dagops
 make test                               # builds and runs ./test_dagops
 make run                                # runs samples/sample.dag
+
+cd ../day-016-knapsack-dp
+make                                    # builds ./knapops
+make test                               # builds and runs ./test_knapops
+make run                                # runs samples/sample.knap
 ```
 
 A C11 compiler (`cc`, `gcc` or `clang`) and `make`. The code builds cleanly with

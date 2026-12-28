@@ -1,0 +1,29 @@
+# Day 016 — 0/1 knapsack dynamic programming operation script
+add apple 2 3
+add banana 3 4
+add cherry 4 5
+add date 5 8
+add elderberry 1 2
+items
+size
+empty
+dump
+solve 8
+solve 10
+table 4
+# Zero-weight item with value is always taken; zero value and zero capacity cases
+add feather 0 7
+add pebble 0 0
+add gold 1 0
+solve 0
+solve 3
+items
+# Remove an item and solve again
+remove banana
+size
+solve 7
+table 5
+clear
+empty
+size
+items
