@@ -39,7 +39,8 @@ daily-projects/
 │   ├── day-013-graph/
 │   ├── day-014-dsu-kruskal/
 │   ├── day-015-dag-critical-path/
-│   └── day-016-knapsack-dp/
+│   ├── day-016-knapsack-dp/
+│   └── day-017-edit-distance/
 ├── java/
 │   ├── day-001-unit-converter/
 │   ├── day-002-text-statistics-analyzer/
@@ -56,7 +57,8 @@ daily-projects/
 │   ├── day-013-graph/
 │   ├── day-014-dsu-kruskal/
 │   ├── day-015-dag-critical-path/
-│   └── day-016-knapsack-dp/
+│   ├── day-016-knapsack-dp/
+│   └── day-017-edit-distance/
 ├── c/
 │   ├── day-001-unit-converter/
 │   ├── day-002-text-statistics-analyzer/
@@ -73,7 +75,8 @@ daily-projects/
 │   ├── day-013-graph/
 │   ├── day-014-dsu-kruskal/
 │   ├── day-015-dag-critical-path/
-│   └── day-016-knapsack-dp/
+│   ├── day-016-knapsack-dp/
+│   └── day-017-edit-distance/
 └── README.md
 ```
 
@@ -101,6 +104,7 @@ commands, and sample output.
 | 014 | 2026-12-26 | Disjoint set union (union-find) and Kruskal MST | [✅](python/day-014-dsu-kruskal)        | [✅](java/day-014-dsu-kruskal)                  | [✅](c/day-014-dsu-kruskal)              |
 | 015 | 2026-12-27 | DAG topological ordering with Kahn's algorithm and critical path | [✅](python/day-015-dag-critical-path)        | [✅](java/day-015-dag-critical-path)                  | [✅](c/day-015-dag-critical-path)              |
 | 016 | 2026-12-28 | 0/1 knapsack dynamic programming solver with full 2-D DP table | [✅](python/day-016-knapsack-dp)        | [✅](java/day-016-knapsack-dp)                  | [✅](c/day-016-knapsack-dp)              |
+| 017 | 2026-12-29 | Levenshtein edit distance and sequence alignment with full 2-D DP table | [✅](python/day-017-edit-distance)        | [✅](java/day-017-edit-distance)                  | [✅](c/day-017-edit-distance)              |
 
 Legend: ✅ implemented, tested and documented · 🚧 in progress · — not started.
 
@@ -1300,6 +1304,110 @@ instances. The Java build is warning-free under `javac -encoding UTF-8 -Xlint:al
 C build is warning-free under `-Wall -Wextra -Wpedantic` and clean under UBSan
 (`-fsanitize=undefined -fno-sanitize-recover=all`) on every case.
 
+### Day 017 — Levenshtein edit distance and sequence alignment with full 2-D DP table
+
+The same weighted edit-distance and sequence-alignment solver in three languages, with a
+**full bottom-up 2-D DP table built from scratch** over **Unicode code-point sequences**
+(Python `str`, Java `int[]` code points, C decoded `uint32_t` code points so Korean, emoji,
+U+E000 and an embedded NUL are each distinct elements) — no library diff, alignment or
+edit-distance function anywhere. One operation script drives it — `setA [STR]`, `setB [STR]`,
+`clearA`, `clearB`, `costs INS DEL SUB`, `distance`, `align`, `ops`, `table`, `dump`, `clear`
+— with blank lines, whole-line `#` comments, `line N, column M` errors in code points,
+strict UTF-8 input (one leading BOM dropped, invalid bytes reported with their byte offset)
+and LF/CRLF/bare CR line endings. `setA` / `setB` take one token whose code points are the
+sequence literally (no quote or escape processing; omitting the token or using `clearA` /
+`clearB` empties it). `costs INS DEL SUB` sets three non-negative integer costs at most
+`1000000000` (default `1 1 1`), validated at parse time at their token columns. Every DP
+command allocates the whole table `dp[i][j]` for `0 <= i <= m`, `0 <= j <= n` explicitly in
+memory (bottom-up rows, no recursion, no memoization) with a **4,000,000-cell cap**
+(`DP table needs R x C = N cells, exceeding the 4000000-cell limit.`) and backtracks from
+`(m, n)` with a deterministic **diagonal-first, then delete, then insert** tie-break into a
+forward edit script: `distance` prints the distance, `align` prints three rows
+`source:`/`symbol:`/`target:` joined by spaces with `-` for gaps (`|` keep, `*` replace,
+`<` delete, `>` insert), `ops` prints `<column>: keep c` / `replace a->b` / `delete a` /
+`insert b`, and `table` prints the compact DP table rows `0: 0 1 ...` and
+`i(CHAR): dp[i][0] ...`, limited to 2000 cells
+(`table output is limited to 2000 cells (this table needs N).`). `dump` shows A, B and the
+three costs; `clear` resets sequences, costs to `1 1 1` and `lastDistance` while keeping
+the cumulative counters. `--stats` and `--json` report `operations`, `runs`, `dpCells`,
+`comparisons` (`m * n` per run), `matches`, `substitutions`, `deletions`, `insertions`,
+`lastDistance` (`-` / `null` before the first run and after `clear`), `lenA` and `lenB`.
+Exit statuses are `0` success, `2` usage or script error (the script is parsed before it
+runs so a syntax error wins over an earlier runtime failure) and `3` unreadable script or
+invalid UTF-8.
+
+| Language | Entry point | Tests | Result |
+|----------|-------------|-------|--------|
+| Python 3.9+ | [`editops/`](python/day-017-edit-distance/editops/cli.py) | `python3 -m unittest` | 158 tests pass |
+| Java 17+ | [`src/Main.java`](java/day-017-edit-distance/src/Main.java) | `make test` | 153 checks pass |
+| C11 | [`main.c`](c/day-017-edit-distance/main.c) | `make test` | 637 checks pass |
+
+All three print the same outputs, statistics, JSON and errors:
+
+```
+$ printf 'setA kitten\nsetB sitting\ndistance\nalign\nops\n' | python3 -m editops
+$ printf 'setA kitten\nsetB sitting\ndistance\nalign\nops\n' | java -cp out Main
+$ printf 'setA kitten\nsetB sitting\ndistance\nalign\nops\n' | ./editops
+3
+source: k i t t e n -
+symbol: * | | | * | >
+target: s i t t i n g
+1: replace k->s
+2: keep i
+3: keep t
+4: keep t
+5: replace e->i
+6: keep n
+7: insert g
+```
+
+```
+$ printf 'setA ab\nsetB ba\ncosts 1 1 10\ndistance\nalign\nops\n' | python3 -m editops
+$ printf 'setA ab\nsetB ba\ncosts 1 1 10\ndistance\nalign\nops\n' | java -cp out Main
+$ printf 'setA ab\nsetB ba\ncosts 1 1 10\ndistance\nalign\nops\n' | ./editops
+2
+source: - a b
+symbol: > | <
+target: b a -
+1: insert b
+2: keep a
+3: delete b
+```
+
+```
+$ python3 -m editops --stats samples/sample.edit
+$ java -cp out Main --stats samples/sample.edit
+$ ./editops --stats samples/sample.edit
+operations            30
+runs                  18
+dpCells               460
+comparisons           321
+matches               34
+substitutions         17
+deletions             12
+insertions            7
+lastDistance          0
+lenA                  0
+lenB                  0
+```
+
+That equality is checked with `cmp` across the three implementations on 427 cases — output,
+stats and JSON, empty and identical sequences, weighted costs (substitution cheaper,
+delete+insert cheaper, `sub == ins + del`, zero costs, maximum costs), every tie-break
+branch (diagonal over delete/insert, keep+insert, keep+delete, delete-before-insert,
+zero-cost replace-over-delete), the 4,000,000-cell cap and its exact 1999 x 1999 boundary,
+the 2000-cell printed-table limit and its exact boundary, `clear` and churn, stress scripts
+(30 random weighted pairs, 100- and 500-character strings, 1000 x 1000 table, 10,000-byte
+sequences, unicode churn, unicode+NUL strings, maximum costs, all-zero ties, 8 clears),
+Korean, emoji, U+E000 and NUL code points, BOM and CRLF/bare CR line endings, every syntax
+and runtime error with its position, invalid UTF-8 at several byte offsets, missing files,
+directories, special file names, standard input and CLI usage errors. The three
+implementations also agree with an independent reference on random instances (and applying
+the reconstructed alignment rebuilds B with cost equal to the reported distance). The Java
+build is warning-free under `javac -encoding UTF-8 -Xlint:all`, and the C build is
+warning-free under `-Wall -Wextra -Wpedantic` and clean under UBSan
+(`-fsanitize=undefined -fno-sanitize-recover=all`) on every case.
+
 ## Running anything
 
 Each day's `README.md` has the exact commands; the tools each language needs:
@@ -1384,6 +1492,11 @@ cd ../day-016-knapsack-dp
 python3 -m knapops samples/sample.knap
 python3 -m knapops --stats samples/sample.knap
 python3 -m unittest -v
+
+cd ../day-017-edit-distance
+python3 -m editops samples/sample.edit
+python3 -m editops --stats samples/sample.edit
+python3 -m unittest -v
 ```
 
 Python 3.9 or newer, standard library only.
@@ -1454,6 +1567,10 @@ make test                               # compiles and runs the test suite
 
 cd ../day-016-knapsack-dp
 make run                                # runs samples/sample.knap
+make test                               # compiles and runs the test suite
+
+cd ../day-017-edit-distance
+make run                                # runs samples/sample.edit
 make test                               # compiles and runs the test suite
 ```
 
@@ -1542,6 +1659,11 @@ cd ../day-016-knapsack-dp
 make                                    # builds ./knapops
 make test                               # builds and runs ./test_knapops
 make run                                # runs samples/sample.knap
+
+cd ../day-017-edit-distance
+make                                    # builds ./editops
+make test                               # builds and runs ./test_editops
+make run                                # runs samples/sample.edit
 ```
 
 A C11 compiler (`cc`, `gcc` or `clang`) and `make`. The code builds cleanly with

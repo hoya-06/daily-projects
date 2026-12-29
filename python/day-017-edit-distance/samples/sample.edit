@@ -1,0 +1,35 @@
+# Day 017 — edit distance and sequence alignment operation script
+setA kitten
+setB sitting
+distance
+align
+ops
+table
+# Weighted costs (INS DEL SUB)
+costs 2 3 4
+distance
+ops
+table
+# Unicode code points: Korean, emoji and U+E000
+setA 안녕👋
+setB 안녕-
+costs 1 2 3
+distance
+align
+ops
+dump
+# Empty sequences
+clearB
+distance
+align
+ops
+table
+clearA
+distance
+align
+ops
+dump
+# clear resets sequences, costs and lastDistance but keeps the counters
+clear
+dump
+distance

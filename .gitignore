@@ -46,6 +46,8 @@ c/day-*/dagops
 c/day-*/test_dagops
 c/day-*/knapops
 c/day-*/test_knapops
+c/day-*/editops
+c/day-*/test_editops
 
 # Editors and OS
 .DS_Store
