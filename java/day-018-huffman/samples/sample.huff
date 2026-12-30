@@ -1,0 +1,36 @@
+# Day 018 — Huffman coding operation script
+# text derives the frequency table from code points: a=5, b=2, r=2, c=1, d=1
+text abracadabra
+build
+codes
+tree
+dump
+# encode the current text, then decode the bitstring back
+encode
+decode 01101110100010101101110
+# explicit frequencies edit the same table (and invalidate the tree)
+freq a 4
+freq z 2
+freq d 0
+dump
+build
+codes
+encode zabra
+decode 01111010011
+# single-symbol tree: the one symbol gets code "0"
+clear
+freq x 9
+build
+codes
+tree
+encode xxx
+decode 000
+# Korean, emoji, U+E000 and NUL code points are all distinct symbols
+clear
+text 가나가👋
+build
+codes
+encode
+# clear resets text, frequencies, tree and lastCodeLength; keeps counters
+clear
+dump

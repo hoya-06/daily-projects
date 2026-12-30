@@ -40,7 +40,8 @@ daily-projects/
 │   ├── day-014-dsu-kruskal/
 │   ├── day-015-dag-critical-path/
 │   ├── day-016-knapsack-dp/
-│   └── day-017-edit-distance/
+│   ├── day-017-edit-distance/
+│   └── day-018-huffman/
 ├── java/
 │   ├── day-001-unit-converter/
 │   ├── day-002-text-statistics-analyzer/
@@ -58,7 +59,8 @@ daily-projects/
 │   ├── day-014-dsu-kruskal/
 │   ├── day-015-dag-critical-path/
 │   ├── day-016-knapsack-dp/
-│   └── day-017-edit-distance/
+│   ├── day-017-edit-distance/
+│   └── day-018-huffman/
 ├── c/
 │   ├── day-001-unit-converter/
 │   ├── day-002-text-statistics-analyzer/
@@ -76,7 +78,8 @@ daily-projects/
 │   ├── day-014-dsu-kruskal/
 │   ├── day-015-dag-critical-path/
 │   ├── day-016-knapsack-dp/
-│   └── day-017-edit-distance/
+│   ├── day-017-edit-distance/
+│   └── day-018-huffman/
 └── README.md
 ```
 
@@ -105,6 +108,7 @@ commands, and sample output.
 | 015 | 2026-12-27 | DAG topological ordering with Kahn's algorithm and critical path | [✅](python/day-015-dag-critical-path)        | [✅](java/day-015-dag-critical-path)                  | [✅](c/day-015-dag-critical-path)              |
 | 016 | 2026-12-28 | 0/1 knapsack dynamic programming solver with full 2-D DP table | [✅](python/day-016-knapsack-dp)        | [✅](java/day-016-knapsack-dp)                  | [✅](c/day-016-knapsack-dp)              |
 | 017 | 2026-12-29 | Levenshtein edit distance and sequence alignment with full 2-D DP table | [✅](python/day-017-edit-distance)        | [✅](java/day-017-edit-distance)                  | [✅](c/day-017-edit-distance)              |
+| 018 | 2026-12-30 | Huffman coding with hand-written heap and Unicode code points | [✅](python/day-018-huffman)        | [✅](java/day-018-huffman)                  | [✅](c/day-018-huffman)              |
 
 Legend: ✅ implemented, tested and documented · 🚧 in progress · — not started.
 
@@ -1408,6 +1412,117 @@ build is warning-free under `javac -encoding UTF-8 -Xlint:all`, and the C build 
 warning-free under `-Wall -Wextra -Wpedantic` and clean under UBSan
 (`-fsanitize=undefined -fno-sanitize-recover=all`) on every case.
 
+### Day 018 — Huffman coding with hand-written heap and Unicode code points
+
+The same **Huffman prefix-code compressor built from scratch** in three languages, over
+**Unicode code points** (Python `str` characters, Java `int[]` code points, C decoded
+`uint32_t` code points so Korean Hangul, emoji, U+E000 and an embedded NUL are each
+distinct) — no library heap, sort, hash map or compression helper anywhere. Frequencies
+live in a **sorted array** in code-point order searched and inserted by binary search; a
+**hand-written array-backed binary min-heap** of `(frequency, order_seq, node_id)` entries
+builds the tree deterministically (smallest frequency first, then smallest sequence number;
+leaves get sequences `0..n-1` in code-point order and each merged internal node the next
+strictly increasing sequence). Left edges are `0`, right edges are `1`; the code table is
+produced by an **iterative traversal with an explicit stack** (so a maximally skewed
+Fibonacci tree cannot overflow the call stack) and listed in code-point order. Edge cases
+are explicit: `build` with 0 symbols is `cannot build a Huffman tree with no symbols.`, a
+single symbol gets the deterministic code `"0"`, and merged frequencies use checked 64-bit
+addition (`frequency overflow.` above `9223372036854775807`). One operation script drives
+it — `text [STR]`, `clearText`, `freq SYM COUNT`, `build`, `codes`, `encode [STR]`,
+`decode [BITS]`, `tree`, `dump`, `clear` — with blank lines, whole-line `#` comments,
+`line N, column M` errors in code points, strict UTF-8 input (one leading BOM dropped,
+invalid bytes reported with their byte offset) and LF/CRLF/bare CR line endings. `text STR`
+replaces the frequency table with the text's counts; `freq SYM COUNT` edits one symbol in
+the same table (0 removes it); both invalidate the built tree. `codes` prints
+`CHAR (U+XXXX, freq=F): BITS` in code-point order (C0 controls and DEL escaped as
+`\uXXXX`), `tree` prints a deterministic pre-order listing (`freq=F internal`, leaves
+`freq=F CHAR (U+XXXX)`, two spaces per depth), `encode` prints a bitstring (omitted token
+encodes the current text), and `decode` validates strictly (`invalid bitstring: unexpected
+character 'X'.`, `invalid bitstring: incomplete code at end.`, and for a single-symbol tree
+`invalid bitstring: bit '1' does not match any code.`). `dump` shows symbol count, build
+state and the frequency table; `clear` resets text, frequencies, tree and `lastCodeLength`
+while keeping the cumulative counters. `--stats` and `--json` report `operations`,
+`builds`, `heapPushes`, `heapPops`, `comparisons`, `merges`, `encodes`, `decodes`,
+`encodedBits`, `decodedChars`, `symbolCount`, `treeNodes` and `lastCodeLength` (`-` /
+`null` before the first encode and after `clear`). Exit statuses are `0` success, `2` usage
+or script error (the script is parsed before it runs) and `3` unreadable script or invalid
+UTF-8.
+
+| Language | Entry point | Tests | Result |
+|----------|-------------|-------|--------|
+| Python 3.9+ | [`huffops/`](python/day-018-huffman/huffops/cli.py) | `python3 -m unittest` | 129 tests pass |
+| Java 17+ | [`src/Main.java`](java/day-018-huffman/src/Main.java) | `make test` | 134 checks pass |
+| C11 | [`main.c`](c/day-018-huffman/main.c) | `make test` | 771 checks pass |
+
+All three print the same outputs, statistics, JSON and errors:
+
+```
+$ printf 'text abracadabra\nbuild\ncodes\ntree\nencode\n' | python3 -m huffops
+$ printf 'text abracadabra\nbuild\ncodes\ntree\nencode\n' | java -cp out Main
+$ printf 'text abracadabra\nbuild\ncodes\ntree\nencode\n' | ./huffops
+a (U+0061, freq=5): 0
+b (U+0062, freq=2): 110
+c (U+0063, freq=1): 100
+d (U+0064, freq=1): 101
+r (U+0072, freq=2): 111
+freq=11 internal
+  freq=5 a (U+0061)
+  freq=6 internal
+    freq=2 internal
+      freq=1 c (U+0063)
+      freq=1 d (U+0064)
+    freq=4 internal
+      freq=2 b (U+0062)
+      freq=2 r (U+0072)
+01101110100010101101110
+```
+
+```
+$ printf 'freq x 7\nbuild\ncodes\ntree\nencode xxx\ndecode 000\n' | python3 -m huffops
+$ printf 'freq x 7\nbuild\ncodes\ntree\nencode xxx\ndecode 000\n' | java -cp out Main
+$ printf 'freq x 7\nbuild\ncodes\ntree\nencode xxx\ndecode 000\n' | ./huffops
+x (U+0078, freq=7): 0
+freq=7 x (U+0078)
+000
+xxx
+```
+
+```
+$ python3 -m huffops --stats samples/sample.huff
+$ java -cp out Main --stats samples/sample.huff
+$ ./huffops --stats samples/sample.huff
+operations            29
+builds                4
+heapPushes            24
+heapPops              20
+comparisons           38
+merges                10
+encodes               4
+decodes               3
+encodedBits           43
+decodedChars          19
+symbolCount           0
+treeNodes             0
+lastCodeLength        -
+```
+
+That equality is checked with `cmp` across the three implementations on 294 cases —
+output, stats and JSON, single/two/four/uniform/skewed/Fibonacci-70/power-of-two
+distributions, tie-breaks on equal frequencies, frequency-table edits and invalidation,
+overflow and its exact boundary, the single-symbol tree (`"0"`, bit `1`, `02`), encode
+unknown symbols, decode incomplete codes and unexpected characters (including control
+characters, DEL, Korean and emoji), Korean/emoji/U+E000/NUL symbols and NUL bytes in
+tokens, output and error messages, BOM and CRLF/bare CR line endings, every syntax,
+runtime, CLI, UTF-8 and IO error with its position, standard input, special file names
+and generated stress scripts (120 symbols, 64 equal weights, Fibonacci 40 and 70,
+powers of two, a 1000-code-point text containing NUL, 12-round churn, five rebuilds and
+a 20-symbol build-up, plus decode round trips). The three implementations also agree with
+an independent reference on random distributions (optimal weighted path length, exact
+Kraft sum 1, prefix-free codes, random encode/decode round trips). The Java build is
+warning-free under `javac -encoding UTF-8 -Xlint:all`, and the C build is warning-free
+under `-std=c11 -Wall -Wextra -Wpedantic` and clean under UBSan
+(`-fsanitize=undefined -fno-sanitize-recover=all`) on every case.
+
 ## Running anything
 
 Each day's `README.md` has the exact commands; the tools each language needs:
@@ -1497,6 +1612,11 @@ cd ../day-017-edit-distance
 python3 -m editops samples/sample.edit
 python3 -m editops --stats samples/sample.edit
 python3 -m unittest -v
+
+cd ../day-018-huffman
+python3 -m huffops samples/sample.huff
+python3 -m huffops --stats samples/sample.huff
+python3 -m unittest -v
 ```
 
 Python 3.9 or newer, standard library only.
@@ -1571,6 +1691,10 @@ make test                               # compiles and runs the test suite
 
 cd ../day-017-edit-distance
 make run                                # runs samples/sample.edit
+make test                               # compiles and runs the test suite
+
+cd ../day-018-huffman
+make run                                # runs samples/sample.huff
 make test                               # compiles and runs the test suite
 ```
 
@@ -1664,6 +1788,11 @@ cd ../day-017-edit-distance
 make                                    # builds ./editops
 make test                               # builds and runs ./test_editops
 make run                                # runs samples/sample.edit
+
+cd ../day-018-huffman
+make                                    # builds ./huffops
+make test                               # builds and runs ./test_huffops
+make run                                # runs samples/sample.huff
 ```
 
 A C11 compiler (`cc`, `gcc` or `clang`) and `make`. The code builds cleanly with

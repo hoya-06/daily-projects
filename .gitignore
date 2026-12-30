@@ -48,6 +48,8 @@ c/day-*/knapops
 c/day-*/test_knapops
 c/day-*/editops
 c/day-*/test_editops
+c/day-*/huffops
+c/day-*/test_huffops
 
 # Editors and OS
 .DS_Store
