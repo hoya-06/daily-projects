@@ -1,0 +1,19 @@
+# Day 019 — N-Queens backtracking sample script
+size 4
+solve
+count
+list 2
+size 8
+solve
+count
+dump
+place 0 4
+place 2 1
+solve
+dump
+remove 0 4
+solve
+clear
+size 2
+solve
+count

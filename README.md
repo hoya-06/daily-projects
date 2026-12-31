@@ -41,7 +41,8 @@ daily-projects/
 │   ├── day-015-dag-critical-path/
 │   ├── day-016-knapsack-dp/
 │   ├── day-017-edit-distance/
-│   └── day-018-huffman/
+│   ├── day-018-huffman/
+│   └── day-019-nqueens-backtracking/
 ├── java/
 │   ├── day-001-unit-converter/
 │   ├── day-002-text-statistics-analyzer/
@@ -60,7 +61,8 @@ daily-projects/
 │   ├── day-015-dag-critical-path/
 │   ├── day-016-knapsack-dp/
 │   ├── day-017-edit-distance/
-│   └── day-018-huffman/
+│   ├── day-018-huffman/
+│   └── day-019-nqueens-backtracking/
 ├── c/
 │   ├── day-001-unit-converter/
 │   ├── day-002-text-statistics-analyzer/
@@ -79,7 +81,8 @@ daily-projects/
 │   ├── day-015-dag-critical-path/
 │   ├── day-016-knapsack-dp/
 │   ├── day-017-edit-distance/
-│   └── day-018-huffman/
+│   ├── day-018-huffman/
+│   └── day-019-nqueens-backtracking/
 └── README.md
 ```
 
@@ -109,6 +112,7 @@ commands, and sample output.
 | 016 | 2026-12-28 | 0/1 knapsack dynamic programming solver with full 2-D DP table | [✅](python/day-016-knapsack-dp)        | [✅](java/day-016-knapsack-dp)                  | [✅](c/day-016-knapsack-dp)              |
 | 017 | 2026-12-29 | Levenshtein edit distance and sequence alignment with full 2-D DP table | [✅](python/day-017-edit-distance)        | [✅](java/day-017-edit-distance)                  | [✅](c/day-017-edit-distance)              |
 | 018 | 2026-12-30 | Huffman coding with hand-written heap and Unicode code points | [✅](python/day-018-huffman)        | [✅](java/day-018-huffman)                  | [✅](c/day-018-huffman)              |
+| 019 | 2026-12-31 | N-Queens backtracking solver with fixed queens and counters | [✅](python/day-019-nqueens-backtracking)        | [✅](java/day-019-nqueens-backtracking)                  | [✅](c/day-019-nqueens-backtracking)              |
 
 Legend: ✅ implemented, tested and documented · 🚧 in progress · — not started.
 
@@ -1523,6 +1527,123 @@ warning-free under `javac -encoding UTF-8 -Xlint:all`, and the C build is warnin
 under `-std=c11 -Wall -Wextra -Wpedantic` and clean under UBSan
 (`-fsanitize=undefined -fno-sanitize-recover=all`) on every case.
 
+### Day 019 — N-Queens backtracking solver with fixed queens and counters
+
+The same **N-Queens solver built from scratch** in three languages: an `N x N` board
+(`1 <= N <= 16`, default `8`), an **iterative backtracking search with an explicit stack**
+(one frame per row, no recursion), and three plain boolean constraint arrays — the column,
+the `row + col` diagonal and the `row - col + N - 1` diagonal — checked in that order,
+stopping at the first conflict. For each row `0..N-1` the candidate columns are tried in
+strictly ascending order (`0..N-1`, or the single fixed column on a row that holds a fixed
+queen), so the first solution found is the lexicographically smallest column vector
+`[c0, c1, ..., cN-1]`. **Fixed queens** (`place ROW COL`, `remove ROW COL`, 0-based) let a
+partial board be solved too: a placement that is out of the board, already occupied or
+conflicting (same row, column or diagonal) is rejected with the conflicting fixed queen at
+the smallest row. One operation script drives it — `size N`, `place ROW COL`,
+`remove ROW COL`, `solve`, `count`, `list [LIMIT]`, `dump`, `clear` — with blank lines,
+whole-line `#` comments, `line N, column M` errors in code points, strict UTF-8 input (one
+leading BOM dropped, invalid bytes reported with their byte offset) and LF/CRLF/bare CR
+line endings. `solve` prints `[c0, c1, ...]` and the board (`. Q . .` rows) or
+`no solution.`; `count` counts all solutions (OEIS A000170: `1, 0, 0, 2, 10, 4, 40, 92,
+352, 724, 2680, 14200, 73712` for `N = 1..13`, and a clean
+`board size 14 exceeds the count limit of 13.` above that); `list [LIMIT]` lists up to
+`LIMIT` solutions (default 10, max 1000) in lexicographic order and stops the search once
+the limit is reached; `dump` is a read-only view of the size, fixed queens and board;
+`clear` returns to the default 8 x 8 board while keeping the cumulative counters. All
+counters are deterministic and identical across languages: `nodesVisited` (one per
+candidate trial), `placements` (passed all three checks), `backtracks` (one per step back
+to the previous row when a row runs out of candidates), `constraintChecks` (one per
+boolean-array lookup, short-circuiting at the first conflict, so
+`nodesVisited <= constraintChecks <= 3 * nodesVisited`) and `solutionsFound`. `--stats`
+and `--json` report `operations`, `solves`, `counts`, `lists`, `nodesVisited`,
+`placements`, `backtracks`, `constraintChecks`, `solutionsFound`, `boardSize`,
+`fixedQueens` and `lastSolution` (`-` / `null` before the first solution, after a
+`no solution.` solve, after a board change or after `clear`). Exit statuses are `0`
+success, `2` usage or script error (the script is parsed before it runs) and `3`
+unreadable script or invalid UTF-8.
+
+| Language | Entry point | Tests | Result |
+|----------|-------------|-------|--------|
+| Python 3.9+ | [`nqueensops/`](python/day-019-nqueens-backtracking/nqueensops/cli.py) | `python3 -m unittest` | 97 tests pass |
+| Java 17+ | [`src/Main.java`](java/day-019-nqueens-backtracking/src/Main.java) | `make test` | 91 checks pass |
+| C11 | [`main.c`](c/day-019-nqueens-backtracking/main.c) | `make test` | 688 checks pass |
+
+All three print the same outputs, statistics, JSON and errors:
+
+```
+$ printf 'size 4\nsolve\ncount\nlist 2\n' | python3 -m nqueensops
+$ printf 'size 4\nsolve\ncount\nlist 2\n' | java -cp out Main
+$ printf 'size 4\nsolve\ncount\nlist 2\n' | ./nqueensops
+[1, 3, 0, 2]
+. Q . .
+. . . Q
+Q . . .
+. . Q .
+2
+[1, 3, 0, 2]
+[2, 0, 3, 1]
+```
+
+```
+$ printf 'size 8\nplace 0 4\nplace 2 1\nsolve\ndump\n' | python3 -m nqueensops
+$ printf 'size 8\nplace 0 4\nplace 2 1\nsolve\ndump\n' | java -cp out Main
+$ printf 'size 8\nplace 0 4\nplace 2 1\nsolve\ndump\n' | ./nqueensops
+[4, 6, 1, 3, 7, 0, 2, 5]
+. . . . Q . . .
+. . . . . . Q .
+. Q . . . . . .
+. . . Q . . . .
+. . . . . . . Q
+Q . . . . . . .
+. . Q . . . . .
+. . . . . Q . .
+size: 8
+fixed: [(0, 4), (2, 1)]
+board:
+. . . . Q . . .
+. . . . . . . .
+. Q . . . . . .
+. . . . . . . .
+. . . . . . . .
+. . . . . . . .
+. . . . . . . .
+. . . . . . . .
+```
+
+```
+$ python3 -m nqueensops --stats samples/sample.nq
+$ java -cp out Main --stats samples/sample.nq
+$ ./nqueensops --stats samples/sample.nq
+operations            18
+solves                5
+counts                3
+lists                 1
+nodesVisited          17269
+placements            2297
+backtracks            2170
+constraintChecks      27291
+solutionsFound        100
+boardSize             2
+fixedQueens           0
+lastSolution          -
+```
+
+That equality is checked with `cmp` across the three implementations on 339 cases — output,
+stats and JSON, all board sizes `N = 1..16` (OEIS counts up to `N = 13`, `solve` and `list`
+at 14, 15 and 16, `list 1000` at 14 and 16, the count limit boundary), fixed queens of every
+conflict kind (row, column, both diagonals, first-in-row-order reporting), fixed all rows,
+unsatisfiable partial boards, `place`/`remove`/`size`/`clear` resets and churn, `dump`,
+every syntax, runtime, CLI, UTF-8 and IO error with its position, NUL and control bytes in
+tokens and error messages, BOM and CRLF/bare CR line endings, standard input, special file
+names and generated stress scripts (a 120-operation random valid script, sizes 4..10 with
+counts, a 200-cycle fixed-queen solve, 40 rounds of dump/list/clear). The three
+implementations also agree with an independent recursive reference (same counter rules) on
+`N = 1..8` in every mode and on random fixed boards, and every listed solution is checked
+for row, column and diagonal conflicts. The Java build is warning-free under
+`javac -encoding UTF-8 -Xlint:all`, and the C build is warning-free under
+`-std=c11 -Wall -Wextra -Wpedantic` and clean under UBSan
+(`-fsanitize=undefined -fno-sanitize-recover=all`) on every case.
+
 ## Running anything
 
 Each day's `README.md` has the exact commands; the tools each language needs:
@@ -1617,6 +1738,11 @@ cd ../day-018-huffman
 python3 -m huffops samples/sample.huff
 python3 -m huffops --stats samples/sample.huff
 python3 -m unittest -v
+
+cd ../day-019-nqueens-backtracking
+python3 -m nqueensops samples/sample.nq
+python3 -m nqueensops --stats samples/sample.nq
+python3 -m unittest -v
 ```
 
 Python 3.9 or newer, standard library only.
@@ -1695,6 +1821,10 @@ make test                               # compiles and runs the test suite
 
 cd ../day-018-huffman
 make run                                # runs samples/sample.huff
+make test                               # compiles and runs the test suite
+
+cd ../day-019-nqueens-backtracking
+make run                                # runs samples/sample.nq
 make test                               # compiles and runs the test suite
 ```
 
@@ -1793,6 +1923,11 @@ cd ../day-018-huffman
 make                                    # builds ./huffops
 make test                               # builds and runs ./test_huffops
 make run                                # runs samples/sample.huff
+
+cd ../day-019-nqueens-backtracking
+make                                    # builds ./nqueensops
+make test                               # builds and runs ./test_nqueensops
+make run                                # runs samples/sample.nq
 ```
 
 A C11 compiler (`cc`, `gcc` or `clang`) and `make`. The code builds cleanly with

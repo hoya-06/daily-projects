@@ -50,6 +50,8 @@ c/day-*/editops
 c/day-*/test_editops
 c/day-*/huffops
 c/day-*/test_huffops
+c/day-*/nqueensops
+c/day-*/test_nqueensops
 
 # Editors and OS
 .DS_Store
