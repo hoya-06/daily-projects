@@ -42,7 +42,8 @@ daily-projects/
 │   ├── day-016-knapsack-dp/
 │   ├── day-017-edit-distance/
 │   ├── day-018-huffman/
-│   └── day-019-nqueens-backtracking/
+│   ├── day-019-nqueens-backtracking/
+│   └── day-020-sudoku-backtracking/
 ├── java/
 │   ├── day-001-unit-converter/
 │   ├── day-002-text-statistics-analyzer/
@@ -62,7 +63,8 @@ daily-projects/
 │   ├── day-016-knapsack-dp/
 │   ├── day-017-edit-distance/
 │   ├── day-018-huffman/
-│   └── day-019-nqueens-backtracking/
+│   ├── day-019-nqueens-backtracking/
+│   └── day-020-sudoku-backtracking/
 ├── c/
 │   ├── day-001-unit-converter/
 │   ├── day-002-text-statistics-analyzer/
@@ -82,7 +84,8 @@ daily-projects/
 │   ├── day-016-knapsack-dp/
 │   ├── day-017-edit-distance/
 │   ├── day-018-huffman/
-│   └── day-019-nqueens-backtracking/
+│   ├── day-019-nqueens-backtracking/
+│   └── day-020-sudoku-backtracking/
 └── README.md
 ```
 
@@ -113,6 +116,7 @@ commands, and sample output.
 | 017 | 2026-12-29 | Levenshtein edit distance and sequence alignment with full 2-D DP table | [✅](python/day-017-edit-distance)        | [✅](java/day-017-edit-distance)                  | [✅](c/day-017-edit-distance)              |
 | 018 | 2026-12-30 | Huffman coding with hand-written heap and Unicode code points | [✅](python/day-018-huffman)        | [✅](java/day-018-huffman)                  | [✅](c/day-018-huffman)              |
 | 019 | 2026-12-31 | N-Queens backtracking solver with fixed queens and counters | [✅](python/day-019-nqueens-backtracking)        | [✅](java/day-019-nqueens-backtracking)                  | [✅](c/day-019-nqueens-backtracking)              |
+| 020 | 2027-01-01 | Sudoku backtracking solver with givens, candidates and counters | [✅](python/day-020-sudoku-backtracking)        | [✅](java/day-020-sudoku-backtracking)                  | [✅](c/day-020-sudoku-backtracking)              |
 
 Legend: ✅ implemented, tested and documented · 🚧 in progress · — not started.
 
@@ -1644,6 +1648,94 @@ for row, column and diagonal conflicts. The Java build is warning-free under
 `-std=c11 -Wall -Wextra -Wpedantic` and clean under UBSan
 (`-fsanitize=undefined -fno-sanitize-recover=all`) on every case.
 
+### Day 020 — Sudoku backtracking solver with givens, candidates and counters
+
+The same **standard 9 x 9 Sudoku solver built from scratch** in three languages: digits
+`1..9` with `0` or `.` for an empty cell, nine **3 x 3 boxes**
+(`box = (row / 3) * 3 + col / 3`), and an **iterative backtracking search over an explicit
+stack** (one frame per empty cell, no recursion anywhere). Empty cells are collected in
+**row-major order** `(0,0)..(8,8)`; each frame tries candidate digits `1..9` in strictly
+ascending order, checking three plain boolean tables — `rowUsed[row][digit]`,
+`colUsed[col][digit]` and `boxUsed[box][digit]` — in the short-circuit order
+**row → column → box**. The first solution found is therefore the lexicographically smallest
+row-major 81-digit string. **Givens** are edited with `set ROW COL VALUE` (0-based cells,
+digit `1..9`; a cell that already holds a given is rejected with
+`a given is already set at (R, C).`, and a conflict names the first conflicting given in
+row-major order), `unset ROW COL`, `puzzle STR` (an 81-character string of `1-9` and `0` or
+`.` validated at parse time and checked for conflicts atomically when it runs) and `clear`;
+any board change resets `lastSolution` while keeping the cumulative counters.
+`candidates ROW COL` prints `[1, 2, 4]` (or `[]`, or `[V]` for a given cell) without
+touching counters. `solve` prints the 13-line boxed grid with 3 x 3 separators or
+`no solution.`; `count [LIMIT]` (default 1000, max 10000) reports `N (exact)` if the tree
+finished below the limit or `N (capped)` when the search stopped at the limit; `dump` shows
+`givens: N`, `empty: M` and the boxed board. One operation script drives it all — blank
+lines, whole-line `#` comments, `line N, column M` errors in code points, strict UTF-8
+input (one leading BOM dropped, invalid bytes reported with their byte offset) and
+LF/CRLF/bare CR line endings; the whole script is parsed before anything runs, so syntax
+errors beat earlier runtime errors and failed runs print no partial output. Deterministic
+counters: `nodesVisited` (one per candidate digit trial), `placements` (passed all three
+checks), `backtracks` (one per step back from an exhausted empty cell to the previous one;
+root exhaustion and post-solution undo are not counted), `constraintChecks` (one per
+short-circuit boolean lookup, so `nodesVisited <= constraintChecks <= 3 * nodesVisited`)
+and `solutionsFound`. `--stats` and `--json` report `operations`, `solves`, `counts`,
+`nodesVisited`, `placements`, `backtracks`, `constraintChecks`, `solutionsFound`,
+`givenCount`, `emptyCells` and `lastSolution` (`-` / `null` before any solve, after a
+`no solution.` solve, after any board change or after `clear`). Exit statuses are `0`
+success, `2` usage or script error and `3` unreadable script or invalid UTF-8.
+
+| Language | Entry point | Tests | Result |
+|----------|-------------|-------|--------|
+| Python 3.9+ | [`sudokuops/`](python/day-020-sudoku-backtracking/sudokuops/cli.py) | `python3 -m unittest` | 119 tests pass |
+| Java 17+ | [`src/Main.java`](java/day-020-sudoku-backtracking/src/Main.java) | `make test` | 104 checks pass |
+| C11 | [`main.c`](c/day-020-sudoku-backtracking/main.c) | `make test` | 884 checks pass |
+
+All three print the same outputs, statistics, JSON and errors:
+
+```
+$ printf 'set 0 0 5\nset 0 1 3\nset 0 2 4\ncandidates 0 2\ndump\n' | python3 -m sudokuops
+$ printf 'set 0 0 5\nset 0 1 3\nset 0 2 4\ncandidates 0 2\ndump\n' | java -cp out Main
+$ printf 'set 0 0 5\nset 0 1 3\nset 0 2 4\ncandidates 0 2\ndump\n' | ./sudokuops
+[4]
+givens: 3
+empty: 78
+board:
++-------+-------+-------+
+| 5 3 4 | . . . | . . . |
+| . . . | . . . | . . . |
+...
++-------+-------+-------+
+```
+
+```
+$ python3 -m sudokuops --stats samples/sample.sd
+$ java -cp out Main --stats samples/sample.sd
+$ ./sudokuops --stats samples/sample.sd
+operations            15
+solves                1
+counts                2
+nodesVisited          116983
+placements            13047
+backtracks            12944
+constraintChecks      170283
+solutionsFound        3
+givenCount            4
+emptyCells            77
+lastSolution          -
+```
+
+That equality is checked with `cmp` across the three implementations on 327 cases — output,
+stats and JSON, easy and hard puzzles (hard2 solves in 445,778 nodes), multi-solution and
+unsatisfiable puzzles, the empty grid with count caps and the `count 10000` boundary,
+`set`/`unset`/`puzzle`/`candidates`/`dump`/`clear` and churn, every syntax, runtime, CLI,
+UTF-8 and IO error with its position, NUL and control bytes in tokens and error messages,
+BOM and CRLF/bare CR line endings, standard input, special file names and generated stress
+scripts. The three implementations also agree with an independent recursive reference (same
+counter rules) on the fixed puzzles and randomized grids in both `solve` and `count` modes,
+and every solution is checked for row, column, box and given validity. The Java build is
+warning-free under `javac -encoding UTF-8 -Xlint:all`, and the C build is warning-free under
+`-std=c11 -Wall -Wextra -Wpedantic` and clean under UBSan
+(`-fsanitize=undefined -fno-sanitize-recover=all`) on every case.
+
 ## Running anything
 
 Each day's `README.md` has the exact commands; the tools each language needs:
@@ -1743,6 +1835,11 @@ cd ../day-019-nqueens-backtracking
 python3 -m nqueensops samples/sample.nq
 python3 -m nqueensops --stats samples/sample.nq
 python3 -m unittest -v
+
+cd ../day-020-sudoku-backtracking
+python3 -m sudokuops samples/sample.sd
+python3 -m sudokuops --stats samples/sample.sd
+python3 -m unittest -v
 ```
 
 Python 3.9 or newer, standard library only.
@@ -1825,6 +1922,10 @@ make test                               # compiles and runs the test suite
 
 cd ../day-019-nqueens-backtracking
 make run                                # runs samples/sample.nq
+make test                               # compiles and runs the test suite
+
+cd ../day-020-sudoku-backtracking
+make run                                # runs samples/sample.sd
 make test                               # compiles and runs the test suite
 ```
 
@@ -1928,6 +2029,11 @@ cd ../day-019-nqueens-backtracking
 make                                    # builds ./nqueensops
 make test                               # builds and runs ./test_nqueensops
 make run                                # runs samples/sample.nq
+
+cd ../day-020-sudoku-backtracking
+make                                    # builds ./sudokuops
+make test                               # builds and runs ./test_sudokuops
+make run                                # runs samples/sample.sd
 ```
 
 A C11 compiler (`cc`, `gcc` or `clang`) and `make`. The code builds cleanly with

@@ -52,6 +52,8 @@ c/day-*/huffops
 c/day-*/test_huffops
 c/day-*/nqueensops
 c/day-*/test_nqueensops
+c/day-*/sudokuops
+c/day-*/test_sudokuops
 
 # Editors and OS
 .DS_Store

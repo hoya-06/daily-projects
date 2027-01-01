@@ -1,0 +1,16 @@
+# Day 020 — Sudoku backtracking sample script
+puzzle 530070000600195000098000060800060003400803001700020006060000280000419005000080079
+candidates 0 2
+candidates 0 0
+solve
+count
+count 1
+dump
+unset 8 4
+candidates 8 4
+clear
+set 0 0 5
+set 0 1 3
+set 0 2 4
+set 0 5 7
+dump
