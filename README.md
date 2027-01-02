@@ -43,7 +43,8 @@ daily-projects/
 │   ├── day-017-edit-distance/
 │   ├── day-018-huffman/
 │   ├── day-019-nqueens-backtracking/
-│   └── day-020-sudoku-backtracking/
+│   ├── day-020-sudoku-backtracking/
+│   └── day-021-interval-scheduling/
 ├── java/
 │   ├── day-001-unit-converter/
 │   ├── day-002-text-statistics-analyzer/
@@ -64,7 +65,8 @@ daily-projects/
 │   ├── day-017-edit-distance/
 │   ├── day-018-huffman/
 │   ├── day-019-nqueens-backtracking/
-│   └── day-020-sudoku-backtracking/
+│   ├── day-020-sudoku-backtracking/
+│   └── day-021-interval-scheduling/
 ├── c/
 │   ├── day-001-unit-converter/
 │   ├── day-002-text-statistics-analyzer/
@@ -85,7 +87,8 @@ daily-projects/
 │   ├── day-017-edit-distance/
 │   ├── day-018-huffman/
 │   ├── day-019-nqueens-backtracking/
-│   └── day-020-sudoku-backtracking/
+│   ├── day-020-sudoku-backtracking/
+│   └── day-021-interval-scheduling/
 └── README.md
 ```
 
@@ -117,6 +120,7 @@ commands, and sample output.
 | 018 | 2026-12-30 | Huffman coding with hand-written heap and Unicode code points | [✅](python/day-018-huffman)        | [✅](java/day-018-huffman)                  | [✅](c/day-018-huffman)              |
 | 019 | 2026-12-31 | N-Queens backtracking solver with fixed queens and counters | [✅](python/day-019-nqueens-backtracking)        | [✅](java/day-019-nqueens-backtracking)                  | [✅](c/day-019-nqueens-backtracking)              |
 | 020 | 2027-01-01 | Sudoku backtracking solver with givens, candidates and counters | [✅](python/day-020-sudoku-backtracking)        | [✅](java/day-020-sudoku-backtracking)                  | [✅](c/day-020-sudoku-backtracking)              |
+| 021 | 2027-01-02 | Greedy interval scheduling & activity selection with hand-written merge sort and weighted DP | [✅](python/day-021-interval-scheduling)        | [✅](java/day-021-interval-scheduling)                  | [✅](c/day-021-interval-scheduling)              |
 
 Legend: ✅ implemented, tested and documented · 🚧 in progress · — not started.
 
@@ -1736,6 +1740,91 @@ warning-free under `javac -encoding UTF-8 -Xlint:all`, and the C build is warnin
 `-std=c11 -Wall -Wextra -Wpedantic` and clean under UBSan
 (`-fsanitize=undefined -fno-sanitize-recover=all`) on every case.
 
+### Day 021 — Greedy interval scheduling & activity selection with hand-written merge sort and weighted DP
+
+The same **interval scheduling toolkit built from scratch** in three languages. Intervals
+are **half-open** `[start, end)` with non-negative int64 endpoints `0 <= start < end <=
+9223372036854775807`, a unique token **name** and a non-negative int64 **weight** (default
+`1`); back-to-back intervals such as `[1, 3)` and `[3, 5)` do **not** overlap and are
+compatible (`start >= previous end`). Every ordering comes from a **hand-written stable
+bottom-up iterative merge sort** — no library sort anywhere — which counts one key
+comparison per element comparison while both runs being merged hold an item, so
+`comparisons` is deterministic: finish key `(end, start, name)` for `schedule`/`weighted`,
+start key `(start, end, name)` for `merge`. `add NAME START END [WEIGHT]` inserts into a
+catalog kept sorted by name in Unicode code-point order (binary search; duplicate names
+rejected), `remove NAME` deletes (`interval 'NAME' does not exist.` when absent), `clear`
+drops everything while keeping counters. `schedule` is unweighted greedy earliest-finish
+activity selection (`[a, d, h, k] (count=4)`, `[] (count=0)` when empty). `weighted` is
+weighted interval scheduling by **bottom-up DP + binary search** (`p[i]` = rightmost
+interval finishing `<= start[i]`; `dp[i] = max(dp[i-1], dp[p[i]] + weight[i])` with
+**checked 64-bit addition** → `weight overflow on interval 'NAME'.`; **prefer-skip** tie
+break so equal totals keep the earlier-finishing choice) printing `[b, d] = 9 (count=2)`.
+`merge` sorts by the start key and merges **overlapping and touching** intervals
+(`[1, 3)` + `[3, 5)` → `[1, 5)`), one range per line; `dump` prints `name: [start, end)
+w=W` in code-point name order without touching counters. One operation script drives it
+all: blank lines, whole-line `#` comments, `line N, column M` errors in code points, strict
+UTF-8 input (one leading BOM dropped, invalid bytes reported with their byte offset),
+LF/CRLF/bare CR line endings, and whole-script parsing before anything runs so syntax
+errors beat earlier runtime errors and failed runs print no partial output; names may hold
+Korean, emoji, U+E000, quotes, control characters or embedded NUL. Any `add`, `remove` or
+`clear` resets `lastScheduleCount` / `lastWeightedValue`. `--stats` and `--json` report
+`operations`, `adds`, `removes`, `sorts`, `comparisons`, `schedules`, `weighteds`,
+`merges`, `intervalCount`, `peakIntervals`, `lastScheduleCount` and `lastWeightedValue`
+(`-` / `null` when absent). Exit statuses are `0` success, `2` usage or script error and
+`3` unreadable script or invalid UTF-8.
+
+| Language | Entry point | Tests | Result |
+|----------|-------------|-------|--------|
+| Python 3.9+ | [`intervalops/`](python/day-021-interval-scheduling/intervalops/cli.py) | `python3 -m unittest` | 160 tests pass |
+| Java 17+ | [`src/Main.java`](java/day-021-interval-scheduling/src/Main.java) | `make test` | 139 checks pass |
+| C11 | [`main.c`](c/day-021-interval-scheduling/main.c) | `make test` | 902 checks pass |
+
+All three print the same outputs, statistics, JSON and errors:
+
+```
+$ printf 'add a 1 4\nadd b 3 5\nadd c 0 6\nadd d 5 7 3\nschedule\nweighted\nmerge\ndump\n' | python3 -m intervalops
+$ printf 'add a 1 4\nadd b 3 5\nadd c 0 6\nadd d 5 7 3\nschedule\nweighted\nmerge\ndump\n' | java -cp out Main
+$ printf 'add a 1 4\nadd b 3 5\nadd c 0 6\nadd d 5 7 3\nschedule\nweighted\nmerge\ndump\n' | ./intervalops
+[a, d] (count=2)
+[a, d] = 4 (count=2)
+[0, 7)
+a: [1, 4) w=1
+b: [3, 5) w=1
+c: [0, 6) w=1
+d: [5, 7) w=3
+```
+
+```
+$ python3 -m intervalops --stats samples/sample.iv
+$ java -cp out Main --stats samples/sample.iv
+$ ./intervalops --stats samples/sample.iv
+operations            15
+adds                  11
+removes               0
+sorts                 3
+comparisons           72
+schedules             1
+weighteds             1
+merges                1
+intervalCount         11
+peakIntervals         11
+lastScheduleCount     4
+lastWeightedValue     4
+```
+
+That equality is checked with `cmp` across the three implementations on 448 cases —
+output, stats and JSON; touching, nested, identical-start/end and equal-weight DP
+tie-breaks; zero weights and max endpoints; exact weight boundary and every overflow
+path; churn with `remove`/`clear`/`dump`; Korean, emoji, U+E000 and NUL names (including
+NUL in error messages); every syntax, runtime, CLI, UTF-8 and IO error with its position;
+BOM and CRLF/bare CR line endings; standard input; special file names; and ten generated
+stress scripts. The three implementations also agree with independent references
+(brute-force subset enumeration for greedy and weighted optimality, a recursive memo
+weighted reference for tie parity, and a coalesce-until-fixed-point merge reference) on
+randomized instances. The Java build is warning-free under `javac -encoding UTF-8
+-Xlint:all`, and the C build is warning-free under `-std=c11 -Wall -Wextra -Wpedantic`
+and clean under UBSan (`-fsanitize=undefined -fno-sanitize-recover=all`) on every case.
+
 ## Running anything
 
 Each day's `README.md` has the exact commands; the tools each language needs:
@@ -1840,6 +1929,11 @@ cd ../day-020-sudoku-backtracking
 python3 -m sudokuops samples/sample.sd
 python3 -m sudokuops --stats samples/sample.sd
 python3 -m unittest -v
+
+cd ../day-021-interval-scheduling
+python3 -m intervalops samples/sample.iv
+python3 -m intervalops --stats samples/sample.iv
+python3 -m unittest -v
 ```
 
 Python 3.9 or newer, standard library only.
@@ -1926,6 +2020,10 @@ make test                               # compiles and runs the test suite
 
 cd ../day-020-sudoku-backtracking
 make run                                # runs samples/sample.sd
+make test                               # compiles and runs the test suite
+
+cd ../day-021-interval-scheduling
+make run                                # runs samples/sample.iv
 make test                               # compiles and runs the test suite
 ```
 
@@ -2034,6 +2132,11 @@ cd ../day-020-sudoku-backtracking
 make                                    # builds ./sudokuops
 make test                               # builds and runs ./test_sudokuops
 make run                                # runs samples/sample.sd
+
+cd ../day-021-interval-scheduling
+make                                    # builds ./intervalops
+make test                               # builds and runs ./test_intervalops
+make run                                # runs samples/sample.iv
 ```
 
 A C11 compiler (`cc`, `gcc` or `clang`) and `make`. The code builds cleanly with

@@ -54,6 +54,8 @@ c/day-*/nqueensops
 c/day-*/test_nqueensops
 c/day-*/sudokuops
 c/day-*/test_sudokuops
+c/day-*/intervalops
+c/day-*/test_intervalops
 
 # Editors and OS
 .DS_Store

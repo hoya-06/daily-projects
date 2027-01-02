@@ -1,0 +1,16 @@
+# Day 021 sample: CLRS-style activity selection, weights and merging
+add a 1 4
+add b 3 5
+add c 0 6
+add d 5 7
+add e 3 9
+add f 5 9
+add g 6 10
+add h 8 11
+add i 8 12
+add j 2 14
+add k 12 16
+schedule
+weighted
+merge
+dump
